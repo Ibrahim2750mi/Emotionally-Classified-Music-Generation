@@ -1,0 +1,129 @@
+# Contributor branch bot
+#
+# When someone opens their FIRST pull request against `main` and it changes
+# only the top-level README.md (their proposed method), this workflow:
+#   1. creates a branch named after their GitHub username (based on `main`,
+#      or reuses it if it already exists),
+#   2. retargets the PR to that branch,
+#   3. merges the PR into it,
+#   4. comments telling them to target that branch from now on.
+#
+# Security: this uses `pull_request_target` so it gets a write-capable token
+# for PRs from forks. It therefore NEVER checks out or runs code from the PR;
+# it only reads PR metadata (author, changed-file list) through the API.
+# Untrusted values (login, titles) are passed via env vars, never inlined
+# into the script with ${{ }}.
+#
+# Manual test: Actions -> "Contributor branch bot" -> Run workflow, give a PR
+# number, keep "dry_run" ticked to only print what would happen.
+
+name: Contributor branch bot
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR number to process"
+        required: true
+      dry_run:
+        description: "Only report what would happen (no branch/retarget/merge/comment)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: contributor-branch-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  assign-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create contributor branch, retarget and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+
+          run() {  # execute a side-effecting command, or just print it in dry-run mode
+            if [ "$DRY_RUN" = "true" ]; then echo "[dry-run] would run: $*"; else "$@"; fi
+          }
+
+          pr_json=$(gh api "repos/$REPO/pulls/$PR")
+          author=$(jq -r '.user.login' <<<"$pr_json")
+          author_type=$(jq -r '.user.type' <<<"$pr_json")
+          base=$(jq -r '.base.ref' <<<"$pr_json")
+          state=$(jq -r '.state' <<<"$pr_json")
+          owner=${REPO%%/*}
+          echo "PR #$PR by $author ($author_type), base=$base, state=$state"
+
+          if [ "$state" != "open" ] || [ "$base" != "main" ]; then
+            echo "Skip: PR is not open against main."; exit 0
+          fi
+          if [ "$author_type" != "User" ] || [ "$author" = "$owner" ]; then
+            echo "Skip: author is a bot or the repo owner."; exit 0
+          fi
+
+          # The branch is named after the username. GitHub logins are [A-Za-z0-9-],
+          # always a valid git ref; refuse anything else or reserved names.
+          branch="$author"
+          if ! [[ "$branch" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || [[ "$branch" =~ ^(main|master|HEAD)$ ]]; then
+            echo "::error::Cannot use '$branch' as a branch name."; exit 1
+          fi
+
+          # 1. Exactly one changed file: top-level README.md, added or modified.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status) \(.filename)"')
+          echo "Changed files:"; echo "$files"
+          if [ "$(grep -c . <<<"$files")" != "1" ] || ! grep -Eq '^(added|modified) README\.md$' <<<"$files"; then
+            echo "Skip: PR must change only the top-level README.md."; exit 0
+          fi
+
+          # 2. Must be the author's first PR here (open or closed, any base).
+          others=$(gh api --paginate "repos/$REPO/pulls?state=all&per_page=100" \
+            --jq ".[] | select(.user.login == \"$author\" and .number != $PR) | .number")
+          if [ -n "$others" ]; then
+            echo "Skip: $author already has other PRs here: $(echo $others)"; exit 0
+          fi
+
+          # 3. Create the branch from main unless it already exists.
+          if gh api "repos/$REPO/branches/$branch" --silent 2>/dev/null; then
+            echo "Branch '$branch' already exists; reusing it."
+          else
+            main_sha=$(gh api "repos/$REPO/git/ref/heads/main" --jq '.object.sha')
+            echo "Creating branch '$branch' at main ($main_sha)."
+            run gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$main_sha" --silent
+          fi
+
+          echo "Retargeting PR #$PR to '$branch'."
+          run gh api -X PATCH "repos/$REPO/pulls/$PR" -f base="$branch" --silent
+
+          # GitHub recomputes mergeability after a base change, so retry a few times.
+          echo "Merging PR #$PR into '$branch'."
+          merged=false
+          for i in 1 2 3 4 5 6; do
+            if run gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge --silent; then
+              merged=true; break
+            fi
+            echo "Merge attempt $i failed; retrying in 10s."; sleep 10
+          done
+
+          if [ "$merged" = true ]; then
+            body="Thanks @$author! Your proposal has been merged into your own branch, \`$branch\`.
+
+          From now on, please open all your PRs against \`$branch\` (choose it as the **base** branch when opening a PR), not \`main\`."
+          else
+            body="Thanks @$author! Your branch \`$branch\` has been created and this PR now targets it, but the automatic merge failed, so a mentor will merge it.
+
+          From now on, please open all your PRs against \`$branch\`, not \`main\`."
+          fi
+          run gh pr comment "$PR" -R "$REPO" --body "$body"
+          [ "$merged" = true ] || exit 1
