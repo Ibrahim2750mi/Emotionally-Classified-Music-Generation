@@ -8,26 +8,27 @@
 #   3. approves the PR and merges it into that branch,
 #   4. comments telling them to target that branch from now on.
 #
-# Security: this uses `pull_request_target` so it gets a write-capable token
-# for PRs from forks. It therefore NEVER checks out or runs code from the PR;
-# it only reads PR metadata (author, changed-file list) through the API.
-# Untrusted values (login, titles) are passed via env vars, never inlined
-# into the script with ${{ }}.
+# Security: it runs from main with a write-capable token and NEVER checks out
+# or runs code from a PR; it only reads PR metadata (author, changed-file list)
+# through the API. Untrusted values (login, titles) are passed via env vars,
+# never inlined into the script with ${{ }}.
 #
-# Manual test: Actions -> "Contributor branch bot" -> Run workflow, give a PR
-# number, keep "dry_run" ticked to only print what would happen.
+# Runs every 10 minutes on all open PRs into main. Manual run: Actions ->
+# "Contributor branch bot" -> Run workflow; give a PR number or leave it empty
+# for all, and keep "dry_run" ticked to only print what would happen.
 
 name: Contributor branch bot
 
 on:
-  pull_request_target:
-    types: [opened, reopened]
-    branches: [main]
+  # GitHub blocks pull_request_target on public repos by default, so the bot
+  # checks open PRs into main on a timer instead (GitHub may delay these runs).
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "PR number to process"
-        required: true
+        description: "PR number to process (leave empty to check all open PRs into main)"
+        required: false
       dry_run:
         description: "Only report what would happen (no branch/retarget/merge/comment)"
         type: boolean
@@ -38,7 +39,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: contributor-branch-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: contributor-branch
   cancel-in-progress: false
 
 jobs:
@@ -49,10 +50,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_INPUT: ${{ inputs.pr_number }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
+
+          # Handle one PR. Runs in a subshell, so `exit` only ends this PR's check.
+          process_pr() (
+          PR=$1
 
           run() {  # execute a side-effecting command, or just print it in dry-run mode
             if [ "$DRY_RUN" = "true" ]; then echo "[dry-run] would run: $*"; else "$@"; fi
@@ -136,3 +141,19 @@ jobs:
           fi
           run gh pr comment "$PR" -R "$REPO" --body "$body"
           [ "$merged" = true ] || exit 1
+          )
+
+          if [ -n "$PR_INPUT" ]; then
+            prs=$PR_INPUT
+          else
+            prs=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[].number')
+          fi
+          [ -n "$prs" ] || { echo "No open PRs into main."; exit 0; }
+
+          failed=""
+          for n in $prs; do
+            echo "::group::PR #$n"
+            process_pr "$n" || failed="$failed #$n"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Failed for:$failed"; exit 1; fi
