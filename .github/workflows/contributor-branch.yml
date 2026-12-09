@@ -56,7 +56,10 @@ jobs:
           set -euo pipefail
 
           # Handle one PR. Runs in a subshell, so `exit` only ends this PR's check.
+          # Call it as a plain command (never with || or if): bash ignores `set -e`
+          # inside a function used that way, and a failed step would carry on.
           process_pr() (
+          set -euo pipefail
           PR=$1
 
           run() {  # execute a side-effecting command, or just print it in dry-run mode
@@ -120,6 +123,14 @@ jobs:
             echo "::warning::Could not approve PR #$PR (is 'Allow GitHub Actions to create and approve pull requests' enabled?)."
           fi
 
+          # Safety check: never merge unless the PR now targets the contributor's branch.
+          if [ "$DRY_RUN" != "true" ]; then
+            now_base=$(gh api "repos/$REPO/pulls/$PR" --jq '.base.ref')
+            if [ "$now_base" != "$branch" ]; then
+              echo "::error::PR #$PR still targets '$now_base', not '$branch'; not merging."; exit 1
+            fi
+          fi
+
           # GitHub recomputes mergeability after a base change, so retry a few times.
           echo "Merging PR #$PR into '$branch'."
           merged=false
@@ -153,7 +164,8 @@ jobs:
           failed=""
           for n in $prs; do
             echo "::group::PR #$n"
-            process_pr "$n" || failed="$failed #$n"
+            set +e; process_pr "$n"; rc=$?; set -e
+            [ "$rc" -eq 0 ] || failed="$failed #$n"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then echo "::error::Failed for:$failed"; exit 1; fi
