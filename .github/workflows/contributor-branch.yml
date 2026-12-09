@@ -13,17 +13,23 @@
 # through the API. Untrusted values (login, titles) are passed via env vars,
 # never inlined into the script with ${{ }}.
 #
-# Runs every 10 minutes on all open PRs into main. Manual run: Actions ->
+# Runs when a PR into main is opened, plus a backup sweep every 30 minutes. Manual run: Actions ->
 # "Contributor branch bot" -> Run workflow; give a PR number or leave it empty
 # for all, and keep "dry_run" ticked to only print what would happen.
 
 name: Contributor branch bot
 
 on:
-  # GitHub blocks pull_request_target on public repos by default, so the bot
-  # checks open PRs into main on a timer instead (GitHub may delay these runs).
+  # Runs as soon as a PR into main is opened. GitHub blocks pull_request_target
+  # on public repos by default; this repo has an Actions policy that allows it
+  # for this workflow file only (Settings -> Actions -> Policies).
+  pull_request_target:
+    types: [opened, reopened]
+    branches: [main]
+  # Backup sweep of all open PRs into main, in case a run was missed.
+  # GitHub may delay or skip scheduled runs.
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7-59/30 * * * *"
   workflow_dispatch:
     inputs:
       pr_number:
@@ -50,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_INPUT: ${{ inputs.pr_number }}
+          PR_INPUT: ${{ github.event.pull_request.number || inputs.pr_number }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
