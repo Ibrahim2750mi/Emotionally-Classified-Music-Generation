@@ -5,7 +5,7 @@
 #   1. creates a branch named after their GitHub username (based on `main`,
 #      or reuses it if it already exists),
 #   2. retargets the PR to that branch,
-#   3. merges the PR into it,
+#   3. approves the PR and merges it into that branch,
 #   4. comments telling them to target that branch from now on.
 #
 # Security: this uses `pull_request_target` so it gets a write-capable token
@@ -105,6 +105,15 @@ jobs:
 
           echo "Retargeting PR #$PR to '$branch'."
           run gh api -X PATCH "repos/$REPO/pulls/$PR" -f base="$branch" --silent
+
+          # Approve the PR. Needs Settings -> Actions -> General -> "Allow GitHub
+          # Actions to create and approve pull requests"; if that is off, warn
+          # and merge anyway (main has no required reviews).
+          echo "Approving PR #$PR."
+          if ! run gh api -X POST "repos/$REPO/pulls/$PR/reviews" -f event=APPROVE \
+               -f body="Proposal accepted; merging into \`$branch\`." --silent; then
+            echo "::warning::Could not approve PR #$PR (is 'Allow GitHub Actions to create and approve pull requests' enabled?)."
+          fi
 
           # GitHub recomputes mergeability after a base change, so retry a few times.
           echo "Merging PR #$PR into '$branch'."
