@@ -4,11 +4,12 @@ An end-to-end individual deep learning project that:
 1. **Predicts continuous Arousal & Valence (`[-1, 1]`)** from 5–15 s music audio clips using Log-Mel spectrograms and a 2D CNN regressor (trained on DEAM).
 2. **Generates new 5–15 s solo-piano MIDI music** conditioned on user-selected Arousal & Valence coordinates using tempo-aware `MidiTok` REMI tokenization (`use_tempos=True`) and a conditioned 2-layer LSTM, rendered to WAV with `FluidSynth` (`TimGM6mb.sf2`).
 
-## Project Status (Day 1 Complete — 9 December 2026)
-- [x] Isolated repository structure, `.gitignore` (raw datasets excluded), `configs/default.yaml`, `packages.txt`, and CPU `requirements.txt`
-- [x] Local Python 3.11 `.venv` verified (`torch 2.15.0+cpu`, `librosa 0.11.0`, `symusic 0.6.0`, `miditok 3.1.1`, `streamlit 1.68.0`)
-- [x] Raw datasets downloaded locally (`DEAM` 1,802 MP3s + annotations; `VGMIDI` 204 full-tempo labelled + 3,850 unlabelled MIDIs + raw JSON annotations)
-- [x] **Dataset Inspection Gate passed** — see [`docs/DAY1_INSPECTION_REPORT.md`](docs/DAY1_INSPECTION_REPORT.md) for verified schemas, discrete vs. continuous label discovery, tempo findings, and measured 10 s window counts
+## Project Status (Days 1–4 Complete — 18 December 2026)
+- [x] **Day 1:** Isolated repo structure, `.gitignore` (raw datasets excluded), `configs/default.yaml`, `packages.txt`, CPU `requirements.txt`, and Dataset Inspection Gate ([`docs/DAY1_INSPECTION_REPORT.md`](docs/DAY1_INSPECTION_REPORT.md))
+- [x] **Day 2:** Walking Skeleton — tempo-aware `MidiTok` REMI carry-over (`src/generation/tokenizer.py`), `FluidSynth` CLI synthesis (`src/synthesis/midi_to_wav.py`), thin UI-agnostic facade (`src/api/pipeline.py`), and `app/streamlit_app.py`
+- [x] **Day 3:** Audio DSP with silence-guarded RMS norm (`src/dsp/`) and track-level `70/15/15` DEAM preprocessing (`5,518` segments across `1,802` tracks; zero track leakage verified)
+- [x] **Day 4:** `EmotionCNN` classifier + 80-step smoke test + 2-min CPU timing benchmark + `abs` vs. `rms` (`±6 dB` gain-shift) A/B comparison ([`docs/DAY2_TO_4_REPORT.md`](docs/DAY2_TO_4_REPORT.md))
+- [ ] **Next (Day 5):** Full 40-epoch `EmotionCNN` training on Colab T4 / Apple Silicon MPS + standalone inference (`predict.py`) + Streamlit Cloud Walking Skeleton deploy verification
 
 ## Deployment & Cold-Start Note
 - Target free host: **Streamlit Community Cloud** (`packages.txt` installs `fluidsynth`, `timgm6mb-soundfont`, and `ffmpeg`).

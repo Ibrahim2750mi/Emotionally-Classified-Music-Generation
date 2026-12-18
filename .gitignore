@@ -22,6 +22,7 @@ outputs/
 *.npy
 *.npz
 !models/mel_stats.npz
+!models/mel_stats_*.npz
 *.zip
 *.tar.gz
 *.sf2
