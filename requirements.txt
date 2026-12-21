@@ -1,0 +1,6 @@
+numpy
+pretty_midi
+librosa
+scikit-learn
+joblib
+torch

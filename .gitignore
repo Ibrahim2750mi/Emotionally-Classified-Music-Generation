@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+EMOPIA*/
+*.joblib
+*.pt
+*.mid
+samples/
+.DS_Store
