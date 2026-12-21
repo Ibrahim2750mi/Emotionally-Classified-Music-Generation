@@ -1,0 +1,25 @@
+{
+  "selection": "Nearest to coordinate-wise median within positive-arousal training windows and positive-valence negative-arousal training windows; squared distance, feature-key tie break.",
+  "examples": [
+    {
+      "song": "1549",
+      "source": "MEMD_audio/1549.mp3",
+      "feature": "1549_35000.npy",
+      "start_ms": "35000",
+      "valence": "0.19795",
+      "arousal": "0.2933",
+      "split": "train"
+    },
+    {
+      "song": "1209",
+      "source": "MEMD_audio/1209.mp3",
+      "feature": "1209_15000.npy",
+      "start_ms": "15000",
+      "valence": "0.12",
+      "arousal": "-0.1098",
+      "split": "train"
+    }
+  ],
+  "training_windows": 5132,
+  "training_songs": 1442
+}
