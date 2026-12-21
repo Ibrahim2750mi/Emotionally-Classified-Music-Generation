@@ -1,147 +1,75 @@
-# Project Plan: Emotion-Conditioned Symbolic Music Generation
+# Project Plan: Emotionally Classified Music Generation
 
-Contributor: [Piyoosh693](https://github.com/Piyoosh693)
+Contributor: [Piyoosh693](https://github.com/Piyoosh693) · Deadline: **10 January**
 
-## 1. Problem Statement
+> **Changed in Week 1.** The first version of this plan used only MIDI data and ran for 8 weeks.
+> The project brief asks for an *audio* emotion classifier and has 4 weeks, so the plan now starts
+> from DEAM audio and keeps MIDI for the generator.
 
-Given a target emotion, generate a short piano piece (MIDI) that listeners
-and an independent classifier perceive as having that emotion.
+## Goal
 
-Emotion is represented with **Russell's valence–arousal model**, split into
-four quadrants:
+Choose a mood, get a new music clip of 5–15 seconds that sounds like it.
 
-| Quadrant | Valence | Arousal | Example feel        |
-|----------|---------|---------|---------------------|
-| Q1       | High    | High    | Happy, excited      |
-| Q2       | Low     | High    | Angry, tense        |
-| Q3       | Low     | Low     | Sad, depressed      |
-| Q4       | High    | Low     | Calm, relaxed       |
+Mood is described by two numbers:
 
-## 2. Dataset
+- **Valence:** negative to positive
+- **Arousal:** calm to energetic
 
-**Primary: EMOPIA** (Hung et al., ISMIR 2021)
-- 1,087 piano clips from 387 songs, each labelled with one of Q1–Q4.
-- Available as MIDI transcriptions, so no audio-to-MIDI step is needed.
-- Use the official song-level train/val/test split so clips from the same
-  song never appear in more than one split (avoids leakage).
+| | Low valence | High valence |
+|---|---|---|
+| **High arousal** | Q2: angry, tense | Q1: happy, excited |
+| **Low arousal** | Q3: sad | Q4: calm, relaxed |
 
-**Optional extra data (pretraining):** an unlabelled piano MIDI set (e.g.
-POP909 or a piano subset of Lakh MIDI), used to pretrain the generator
-before fine-tuning on EMOPIA. EMOPIA alone is small, so pretraining is the
-main lever for musical quality.
+## Data
 
-## 3. Representation
+| Dataset | Content | Used for |
+|---|---|---|
+| [DEAM](https://cvml.unige.ch/databases/DEAM/) | 1,802 songs as audio, with valence and arousal scores | Emotion classifier (Weeks 1–2) |
+| [EMOPIA](https://zenodo.org/records/5090631) | 1,087 piano clips as MIDI, each labelled Q1–Q4 | Generator (Week 3) |
 
-- **Tokenisation:** REMI-style event tokens (via `miditok`):
-  `Bar`, `Position`, `Pitch`, `Velocity`, `Duration`, `Tempo`, plus
-  special tokens `BOS`, `EOS`, `PAD`.
-- **Emotion conditioning token:** each training sequence is prefixed with
-  `<Q1>`…`<Q4>` (and `<NONE>` for unlabelled pretraining data).
-- **Augmentation:** transpose by −5…+6 semitones and scale tempo by ±10%.
-  Transposition keeps arousal mostly unchanged but can shift perceived
-  valence slightly, so this is checked as an ablation.
-- Sequences are chunked to a fixed context length (e.g. 512–1024 tokens).
+Both are split **by song**, so clips of one song never appear in both training and test data.
 
-## 4. Models
+## Weeks
 
-### 4.1 Emotion classifier (evaluator)
-- Input: token sequence. Model: small Transformer encoder (4 layers,
-  d=256) with mean pooling and a 4-way softmax head.
-- Also train two binary heads (valence high/low, arousal high/low), since
-  arousal is usually much easier to predict than valence.
-- Trained **only on real data** and kept frozen. It is used to score
-  generated music, never to train the generator, so the evaluation stays
-  independent.
-- Baseline to beat: logistic regression on hand-crafted features (note
-  density, mean velocity, tempo, major/minor key estimate, pitch range).
+### Week 1: audio basics and data pipeline
+- Learn sampling, FFT, STFT, mel-spectrograms and decibels.
+- Explore DEAM: compare calm and energetic songs.
+- **Milestone:** a script that turns DEAM audio into mel-spectrograms paired with labels.
 
-### 4.2 Generator
-| Model                     | Purpose                                      |
-|---------------------------|----------------------------------------------|
-| LSTM LM + emotion token   | Simple baseline                              |
-| Transformer decoder (GPT-style, 6–8 layers, d=512, relative position) | Main model |
+### Week 2: emotion classifier
+- Baseline: ridge regression on simple features (loudness, brightness, change over time).
+- Main model: a small CNN on the mel-spectrograms that predicts valence and arousal.
+- Measure R² and RMSE for valence and arousal separately, on songs the model has never heard.
+- **Milestone:** a script that scores any 5–15 s clip.
 
-- Conditioning: the emotion token is prepended. A learned emotion embedding
-  is also added to every position, so the condition is not forgotten over
-  long sequences.
-- Training: (1) optional pretraining on unlabelled MIDI with `<NONE>`,
-  (2) fine-tune on EMOPIA with quadrant tokens.
-- Sampling: top-k / nucleus (top-p) sampling with temperature. A sweep
-  over temperature trades off diversity against coherence.
+### Week 3: conditional generator
+- Turn EMOPIA MIDI into tokens (bar, position, pitch, duration, velocity).
+- Train a small Transformer that receives the mood as its first token, with an LSTM as baseline.
+- **Milestone:** short clips for each of the four moods.
 
-### 4.3 Stretch goals
-- **Classifier-free guidance:** randomly drop the emotion token during
-  training (p≈0.1), then at sampling time mix conditional and
-  unconditional logits to strengthen emotional control.
-- **Continuous control:** condition on (valence, arousal) values instead of
-  quadrants, allowing interpolation between emotions.
+### Week 4: sound, demo and polish
+- Turn the MIDI into `.wav` with a synthesiser.
+- Build a Gradio app: pick a mood, listen to the result, see the classifier's score.
+- Clean README, sample clips, 2-minute demo video.
 
-## 5. Evaluation
+## How the generator will be judged
 
-**Objective**
-1. **Emotion accuracy:** the share of generated clips the frozen
-   classifier assigns to the intended quadrant (also reported separately
-   for valence and arousal).
-2. **Musical quality metrics** (compared against real EMOPIA data):
-   pitch-class entropy, pitch range, note density, groove consistency,
-   empty-bar rate, repetition / self-similarity.
-3. **Feature distribution check:** do generated Q1/Q2 clips really have
-   higher note density and velocity than Q3/Q4, as real data does?
+1. **Mood match:** how often the requested mood agrees with the Week 2 classifier.
+2. **Music features:** do "energetic" clips really have more and louder notes than "calm" ones, as in the real data?
+3. **Listening test:** a few people guess the mood without being told.
 
-**Subjective**
-- Small listening test (around 10 listeners, 4 clips per quadrant, real
-  clips mixed in blind). Listeners pick the perceived quadrant and rate
-  quality on a 1–5 scale.
+## Risks
 
-**Ablations**
-- With vs without pretraining.
-- Prefix-token only vs prefix + per-position embedding.
-- With vs without transposition augmentation.
-- LSTM vs Transformer.
+| Risk | What I will do |
+|---|---|
+| Valence is harder to predict than arousal | Report the two separately |
+| The classifier learns from all kinds of music but judges only piano clips | First test it on real EMOPIA clips rendered to audio, and rely on the listening test if it fails |
+| EMOPIA is small, so the model may copy its training songs | Transpose the music, use dropout, stop early, check for copied passages |
+| 6 GB of GPU memory | Small models, short clips, Google Colab as backup |
 
-## 6. Repository Layout (planned)
+## References
 
-```
-configs/            YAML configs for each experiment
-data/               (git-ignored) raw and tokenised datasets
-src/
-  data/             download, tokenisation, splits, augmentation
-  models/           classifier.py, lstm.py, transformer.py
-  train_classifier.py
-  train_generator.py
-  generate.py       emotion -> MIDI
-  evaluate.py       classifier accuracy + music metrics
-notebooks/          dataset exploration, results plots
-samples/            a few generated MIDI files per quadrant
-```
-
-## 7. Timeline
-
-| Week | Work                                                                 |
-|------|----------------------------------------------------------------------|
-| 1    | Literature review; download EMOPIA; exploration notebook (label balance, note density / velocity / key per quadrant) |
-| 2    | Tokenisation pipeline, splits, augmentation; feature-based baseline classifier |
-| 3    | Transformer emotion classifier; freeze it as the evaluator           |
-| 4    | LSTM generator baseline; first generated samples                    |
-| 5    | Transformer generator; pretraining on unlabelled MIDI               |
-| 6    | Fine-tuning on EMOPIA; sampling sweep; objective evaluation          |
-| 7    | Ablations; classifier-free guidance (stretch goal)                  |
-| 8    | Listening test; final report, samples and cleanup                    |
-
-## 8. Risks and Mitigations
-
-| Risk | Mitigation |
-|------|------------|
-| EMOPIA is small, so the generator overfits | Pretrain on unlabelled MIDI; augmentation; dropout; early stopping on val loss |
-| Valence is hard to control and to classify | Report valence and arousal separately; try classifier-free guidance |
-| The classifier rewards superficial cues (e.g. tempo only) | Compare against the feature baseline; back it up with the listening test |
-| Limited GPU | Keep models small (≤ ~20M params); short contexts; Colab/Kaggle GPUs |
-
-## 9. Key References
-- Hung et al., *EMOPIA: A Multi-Modal Pop Piano Dataset for Emotion
-  Recognition and Emotion-based Music Generation*, ISMIR 2021.
-- Huang & Yang, *Pop Music Transformer* (REMI), ACM MM 2020.
-- Huang et al., *Music Transformer*, ICLR 2019.
-- Ferreira & Whitehead, *Learning to Generate Music with Sentiment*, ISMIR 2019.
-- Ho & Salimans, *Classifier-Free Diffusion Guidance*, 2022 (guidance idea).
-- Russell, *A Circumplex Model of Affect*, 1980.
+- Aljanaki, Yang, Soleymani. *Developing a benchmark for emotional analysis of music*. PLOS ONE, 2017. (DEAM)
+- Hung et al. *EMOPIA: A Multi-Modal Pop Piano Dataset for Emotion Recognition and Emotion-based Music Generation*. ISMIR 2021.
+- Huang, Yang. *Pop Music Transformer*. ACM Multimedia 2020.
+- Russell. *A Circumplex Model of Affect*. 1980.

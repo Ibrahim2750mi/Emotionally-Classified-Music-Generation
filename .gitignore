@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Dataset (1.4 GB, non-commercial licence) and generated files
+data/
+outputs/
+
+# Audio and model files
+*.mp3
+*.wav
+*.pt
+*.pth
+
+# Other
+*.zip
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

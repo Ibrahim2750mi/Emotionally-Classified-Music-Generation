@@ -1,0 +1,12 @@
+# Audio
+librosa>=0.10.2
+soundfile>=0.12
+
+# Data
+numpy>=1.26
+pandas>=2.0
+tqdm>=4.66
+
+# Visualisation / notebooks
+matplotlib>=3.8
+ipykernel>=6.29
