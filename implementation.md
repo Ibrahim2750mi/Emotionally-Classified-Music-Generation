@@ -40,15 +40,15 @@ This project builds an end-to-end **Emotionally Classified Music Generation** sy
 
 ---
 
-### Week 2 — Pretrained Music Classifier Research & Fine-Tuning
-**Goal:** Research open-source pretrained audio/music encoders, fine-tune/adapt them for continuous VA prediction, and benchmark accuracy vs. deployment footprint.
+### Week 2 — Non-Vocal Curation, Representation Benchmarks & Domain-Routed MoE
+**Goal:** Curate a strictly vocal-free, lyric-free `10s` music & soundscape dataset with balanced quadrants and zero-leakage splits, benchmark audio/music foundation models (`Discogs_MAEST_10s`, `MERT-v1-95M`, `Tiny_Mel_CNN`, `CLAP2M-Emotion42`), and build the best continuous Valence–Arousal + derived-quadrant predictor.
 
-- [ ] **Model Survey:** Evaluate open-source pretrained music/audio encoders (e.g., MERT, CLAP, AST, PANNs, Wav2Vec2-based music models) for transfer learning.
-- [ ] **Baseline Pipeline:** Extract embeddings and train baseline continuous VA regression heads (and 4-quadrant evaluation).
-- [ ] **Fine-Tuning Experiments:** Fine-tune top candidate backbone(s) / adapter heads on local RTX 4060 (8 GB VRAM) using standardized train/val/test splits.
-- [ ] **Evaluation & Benchmarks:** Measure Valence & Arousal performance (RMSE, MAE, Pearson correlation $r$, $R^2$) and quadrant accuracy.
-- [ ] **Resource Profiling:** Record model disk size, peak RAM, and CPU inference latency for free-tier web compatibility.
-- [ ] **Documentation:** Log classifier experiment results and shortlist candidate model(s) for Week 3/4.
+- [x] **Non-Vocal Dataset Curation & Anti-Leakage Splits:** Audited `16,053` candidates (`DEAM`, `MERGE`, `MERP`, `Emo-Soundscapes`), filtered to **`3,791` ultra-pure non-vocal clips** (`AudioSet + HDEMUCS + Whisper`), balanced to **`2,444` clips** (`611`/quadrant across all `44/44` categories), and wrote zero-leakage `70/15/15` splits (`data/processed/week2_balanced_clips.csv`).
+- [x] **Single-Backbone Non-Vocal Benchmarks (Section 3):** Evaluated `Tiny_Mel_CNN`, `Discogs_MAEST_10s`, `MERT_Stage1_MARBLE_MeanPool`, `MERT_Stage1_Attentive_DSP`, and `MERT_Stage2_Top2_Finetune` across Overall, `Instrumental_Music`, and `Emo_Soundscapes`.
+- [x] **Domain Specialists & `Decoupled_MoE` (Section 4):** Added `laion/clap2m-music-emotion40-arousal-valence`, `MAEST` multi-block `[4,6,8,10]` + `blocks[5:7]` Patchout FT + Mixup, `MSE + (1 - CCC)` loss, and a zero-metadata `Audio_Router` (`99.72%` Test Acc) driving `Decoupled_MoE_Hard` / `Soft` (`All Val/Ar R² = 0.6890 / 0.7500`, `Music = 0.5890 / 0.5757`, `Soundscapes = 0.7805 / 0.8834`).
+- [x] **VA-Derived Quadrant Verification:** Verified `(Pred V, Pred A) -> Quadrant` accuracy/recall (`67.89% / 68.03%` Soft; `67.61% / 67.75%` Hard, outperforming the direct 4-class head `65.92%`) and quantified the `57.9%` neutral-border concentration in music clips.
+- [x] **Resource Profiling:** Benchmarked standalone CPU cold load, disk footprint (`1,277.7 MB` raw hub cache / `949.6 MB` deployed weights vs. `330.8 MB` MAEST-Only), Peak RAM (`2,205.5 MB` Full `Decoupled_MoE` vs. `1,275.1 MB` MAEST-Only on 2 vCPU), and `10s`-clip CPU latency (`1.816s` Full vs. `0.407s` MAEST-Only on 2 vCPU) — confirming Hugging Face Spaces CPU Basic (`16 GB` RAM) suitability over Streamlit Cloud (`~1 GB`).
+- [x] **Documentation & Visual Exports:** Exported Week 2 chart and table PNGs to `outputs/week2/` and logged verified results in `FINDINGS.md`.
 
 ---
 
@@ -88,6 +88,7 @@ This project builds an end-to-end **Emotionally Classified Music Generation** sy
 │   └── evaluation/       # Metrics, plots, and closed-loop VA verification
 ├── app/                  # Web interface (Streamlit / HF Spaces)
 ├── tests/                # Unit and pipeline verification tests
+├── FINDINGS.md           # Running log of verified findings across Weeks 1–4
 ├── implementation.md     # Project roadmap & weekly checklist (this file)
 └── requirements.txt      # Python dependencies
 ```

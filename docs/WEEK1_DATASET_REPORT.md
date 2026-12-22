@@ -9,16 +9,17 @@ Identify and inspect diverse, open-access, real-human music emotion datasets wit
 
 ## 2. Dataset Comparison & Selection
 
-### Selected Core Datasets (2,596 Real Music Tracks Combined)
+### Selected Core Datasets (5,801 Real Music Tracks Combined)
 
 | Dataset | Size | Audio Diversity | VA Label Format | Audio Access & License |
 | :--- | :--- | :--- | :--- | :--- |
 | **DEAM** *(MediaEval)* | 1,802 tracks (~45s clips + full songs) | Multi-genre royalty-free music (rock, pop, electronic, jazz, classical, country, world; vocal & instrumental) from FMA, Jamendo, MedleyDB | Static (`1–9` scale) + Dynamic (`2 Hz` from `15.0s` onward, `[-1, 1]`) | Public ([CVML](https://cvml.unige.ch/databases/DEAM/) / Kaggle); CC BY-NC |
-| **PMEmo** *(Zhejiang Univ.)* | 794 chorus clips (~45s MP3) | Mainstream chart pop & OSTs (Billboard Hot 100, iTunes Top 100, UK Top 40; vocal-heavy) | Static + Dynamic (`2 Hz` / `0.5s`) VA | Hosted via [HuiZhangDB/PMEmo](https://github.com/HuiZhangDB/PMEmo) |
+| **PMEmo** *(Zhejiang Univ.)* | 794 chorus clips (~45s MP3) | Mainstream chart pop & OSTs (Billboard Hot 100, iTunes Top 100, UK Top 40; vocal-heavy) | Static + Dynamic (`2 Hz` / `0.5s`) VA on `[0, 1]` | Hosted via [HuiZhangDB/PMEmo](https://github.com/HuiZhangDB/PMEmo) |
+| **MERGE Balanced** *(CISUC)* | 3,232 tracks (30s excerpts) | Multi-genre commercial catalog across `81` AllMusic primary genres (Pop/Rock, Electronic, Country, Jazz, Blues, Rap, Classical, etc.), evenly split across Q1–Q4 (`808`/quadrant) | Continuous `av_values` (`[0, 1]`) + Quadrant labels (`Q1–Q4`) | Public ([Zenodo DOI: 10.5281/zenodo.13939205](https://zenodo.org/records/13939205)); CC BY-NC 4.0 |
 
-**Why DEAM + PMEmo are the strongest open-access pair:**
-- **Complementary diversity:** DEAM covers diverse indie/royalty-free genres (instrumental + vocal across rock, electronic, jazz, classical, folk, world), while PMEmo covers modern mainstream vocal pop & OST choruses.
-- **No overlap:** Together they provide **2,596 unique real tracks** (**7,463** non-overlapping 10s labeled candidate segments across 2,569 annotated tracks), ideal for transfer learning on pretrained audio encoders and generators.
+**Why DEAM + PMEmo + MERGE Balanced are the strongest open-access trio:**
+- **Complementary diversity:** DEAM covers diverse indie/royalty-free genres, PMEmo covers modern mainstream vocal pop & OST choruses, and MERGE Balanced adds commercial tracks across `81` genres evenly spanning all 4 VA quadrants (fixing Q2/Q4 scarcity observed in DEAM + PMEmo alone).
+- **Scale & Balance:** Together they provide **5,801 unique real tracks** (**16,151** raw 10s labeled candidate clips, balanced cleanly to **11,980** clips at `2,995` per quadrant while preserving all `81` MERGE genres and `5,800` valid songs). See [FINDINGS.md](../FINDINGS.md) for the full Week 1–2 audit.
 
 ### Other Datasets Evaluated & Excluded
 - **EmoMusic (1000 Songs):** Already subsumed into DEAM (using both separately duplicates tracks).
@@ -31,9 +32,9 @@ Identify and inspect diverse, open-access, real-human music emotion datasets wit
 ---
 
 ## 3. Standardization & DSP Configuration
-Both datasets are normalized onto a **unified continuous Valence–Arousal range `[-1.0, 1.0]`**:
+All three datasets are normalized onto a **unified continuous Valence–Arousal range `[-1.0, 1.0]`**:
 - **DEAM static (`1–9`):** Mapped via $(x - 5.0) / 4.0$; dynamic (`15s+`) used directly in `[-1, 1]`.
-- **PMEmo:** Auto-normalized from `[0, 1]` (or `[1, 9]`) to `[-1, 1]`.
+- **PMEmo & MERGE (`[0, 1]`):** Auto-normalized via $2x - 1$ to `[-1, 1]`.
 - **Audio DSP (`configs/default.yaml`):** `22,050 Hz` mono, `10.0s` clip windows (up to `3` clips/track), `n_fft=2048`, `hop_length=512`, `n_mels=128`, `fmin=20 Hz`, `fmax=11,025 Hz`, `top_db=80.0`.
 
 ---
@@ -51,7 +52,8 @@ Executed via [inspect_datasets.py](../src/preprocessing/inspect_datasets.py), [e
   - **Audio:** `794` `.mp3` chorus files (`0` failed reads in sampled audit; durations `12.08s – 53.16s`, median `30.61s`).
   - **Annotations (`static_annotations.csv`, `dynamic_annotations.csv`):** `767` unique annotated `musicId`s (`0` NaNs; `27` unannotated MP3s are automatically skipped). Native `[0, 1]` scale (`Arousal`: `0.0875 – 0.9750`, median `0.6500`; `Valence`: `0.1250 – 0.9125`, median `0.6250`), normalized to `[-1, 1]`. Dynamic annotations start at `15.5s` (`2 Hz`), while static annotations cover all `767` choruses including shorter `<25s` tracks.
   - **Candidate 10s Clips (up to 3/track):** **`2,066` clips**.
-- **Combined Multi-Dataset Pool:** **`7,463` labeled 10s candidate audio clips** across `2,569` annotated tracks.
+- **Combined Week 1 Pool (DEAM + PMEmo):** **`7,463` labeled 10s candidate audio clips** across `2,569` annotated tracks.
+- **Expanded Balanced Pool (+ MERGE Audio Balanced, audited in Week 2):** Adding `3,232` MERGE tracks (`8,688` 10s clips across `81` primary genres; `Arousal` `[0.025, 0.975]`, `Valence` `[0.0, 0.975]`) brings the full pool to **`16,151` clips**, which is balanced cleanly to **`11,980` clips (`2,995` per quadrant)** in [FINDINGS.md](../FINDINGS.md).
 
 ### 4.2 Balanced Week 1 Spectrogram Extraction (`240` Clips)
 - Extracted **`240` balanced 10.0s clips** (`120` DEAM + `120` PMEmo; `30` clips per `(dataset, quadrant)` cell = `60` clips per emotion quadrant), each saved as a `(128, 431)` log-Mel spectrogram paired with standardized `[-1, 1]` Valence–Arousal labels in `data/processed/week1_sample_metadata.csv`.

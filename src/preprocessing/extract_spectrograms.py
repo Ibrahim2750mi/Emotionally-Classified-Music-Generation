@@ -269,6 +269,188 @@ def load_pmemo_clips(pmemo_dir: Path, clip_sec: float, max_clips: int) -> list[C
     return clips
 
 
+def load_merge_clips(merge_dir: Path, clip_sec: float, max_clips: int) -> list[ClipSpec]:
+    """Load MERGE Audio Balanced tracks with normalized [-1, 1] VA labels."""
+    if not merge_dir.exists():
+        return []
+    audio_map = collect_audio_map(merge_dir)
+    if not audio_map:
+        return []
+
+    av_csv = next(merge_dir.rglob("*av_values*.csv"), None)
+    if av_csv is None:
+        return []
+
+    df = pd.read_csv(av_csv)
+    df.columns = [str(c).strip() for c in df.columns]
+    id_col = find_col(df.columns.tolist(), ["song", "song_id", "id"])
+    v_col = find_col(df.columns.tolist(), ["valence"])
+    a_col = find_col(df.columns.tolist(), ["arousal"])
+    if not (id_col and v_col and a_col):
+        return []
+
+    sub = df[[id_col, v_col, a_col]].dropna().drop_duplicates(subset=[id_col]).copy()
+    sub["v_norm"] = auto_normalize_series(sub[v_col].astype(float))
+    sub["a_norm"] = auto_normalize_series(sub[a_col].astype(float))
+    lookup = {
+        str(row[id_col]).strip(): (float(row["v_norm"]), float(row["a_norm"]))
+        for _, row in sub.iterrows()
+    }
+
+    clips: list[ClipSpec] = []
+    for stem, audio_path in audio_map.items():
+        if stem not in lookup:
+            continue
+        try:
+            total_dur = float(librosa.get_duration(path=str(audio_path)))
+        except Exception:
+            continue
+        valence, arousal = lookup[stem]
+        start = 0.0
+        count = 0
+        while start + clip_sec <= total_dur and count < max_clips:
+            clips.append(
+                ClipSpec(
+                    dataset="merge",
+                    track_id=stem,
+                    audio_path=audio_path,
+                    audio_type="multi_genre_commercial",
+                    start_sec=start,
+                    duration_sec=clip_sec,
+                    valence=valence,
+                    arousal=arousal,
+                )
+            )
+            start += clip_sec
+            count += 1
+    return clips
+
+
+def load_audio_segment(
+    audio_path: Path,
+    sr: int,
+    start_sec: float = 0.0,
+    target_sec: float = 10.0,
+    mono: bool = True,
+    loop_crossfade_sec: float = 0.10,
+) -> np.ndarray:
+    """Load an audio segment and seamlessly crossfade-loop shorter clips (e.g. 6s -> 10s) to exact target length."""
+    target_samples = int(round(target_sec * sr))
+    y, _ = librosa.load(str(audio_path), sr=sr, mono=mono, offset=float(start_sec), duration=float(target_sec))
+    y = np.asarray(y, dtype=np.float32)
+    if len(y) == 0:
+        return np.zeros(target_samples, dtype=np.float32)
+    if len(y) >= target_samples:
+        return y[:target_samples]
+
+    xf = min(int(round(loop_crossfade_sec * sr)), max(1, len(y) // 4))
+    if len(y) <= 2 * xf or xf < 4:
+        reps = int(np.ceil(target_samples / len(y)))
+        return np.tile(y, reps)[:target_samples]
+
+    out = y.copy()
+    while len(out) < target_samples:
+        fade_out = np.linspace(1.0, 0.0, xf, dtype=np.float32)
+        fade_in = 1.0 - fade_out
+        out[-xf:] = out[-xf:] * fade_out + y[:xf] * fade_in
+        out = np.concatenate([out, y[xf:]])
+    return out[:target_samples]
+
+
+def load_merge_genre_map(merge_dir: Path) -> dict[str, str]:
+    """Map both MERGE Song IDs and AllMusic IDs to their primary genre string."""
+    meta_csv = next(merge_dir.rglob("*metadata*.csv"), None) if merge_dir.exists() else None
+    if meta_csv is None:
+        return {}
+    m_df = pd.read_csv(meta_csv)
+    genre_lookup: dict[str, str] = {}
+    for _, r in m_df.iterrows():
+        g_raw = str(r.get("Genres", "")).strip()
+        primary = g_raw.split(",")[0].strip() if g_raw and g_raw.lower() != "nan" else "Other"
+        for col in ("Song", "AllMusic Id"):
+            val = str(r.get(col, "")).strip()
+            if val and val.lower() != "nan":
+                genre_lookup[val] = primary
+    return genre_lookup
+
+
+def load_merp_clips(merp_dir: Path, clip_sec: float, max_clips: int | None = None) -> list[ClipSpec]:
+    """Load non-DEAM MERP FMA songs using 2Hz filtered annotations starting at 15.0s."""
+    ann_path = merp_dir / "annotations_filtered.parquet"
+    audio_dir = merp_dir / "audio"
+    if not (ann_path.exists() and audio_dir.exists()):
+        return []
+
+    ann = pd.read_parquet(ann_path)
+    step_frames = int(round(clip_sec * 2.0))
+    clips: list[ClipSpec] = []
+    for sid, grp in ann.groupby("song_id"):
+        if str(sid).lower().startswith("deam"):
+            continue
+        wav_path = audio_dir / f"{sid}.wav"
+        if not wav_path.exists():
+            continue
+        v_mean = np.stack(grp["valence"].to_list(), axis=0).mean(axis=0)
+        a_mean = np.stack(grp["arousal"].to_list(), axis=0).mean(axis=0)
+        count = 0
+        for i0 in range(0, len(v_mean) - step_frames + 1, step_frames):
+            if max_clips is not None and count >= max_clips:
+                break
+            clips.append(
+                ClipSpec(
+                    dataset="merp",
+                    track_id=str(sid),
+                    audio_path=wav_path,
+                    audio_type="fma_full_song",
+                    start_sec=float(15.0 + i0 * 0.5),
+                    duration_sec=float(clip_sec),
+                    valence=float(np.clip(np.mean(v_mean[i0 : i0 + step_frames]), -1.0, 1.0)),
+                    arousal=float(np.clip(np.mean(a_mean[i0 : i0 + step_frames]), -1.0, 1.0)),
+                )
+            )
+            count += 1
+    return clips
+
+
+def load_emo_soundscapes_clips(es_dir: Path, native_sec: float = 6.0) -> list[ClipSpec]:
+    """Load Emo-Soundscapes 6.0s clips paired with normalized [-1, 1] VA ratings."""
+    if not es_dir.exists():
+        return []
+    val_csv = next(es_dir.rglob("Emo-Soundscapes-Ratings/Valence.csv"), None)
+    aro_csv = next(es_dir.rglob("Emo-Soundscapes-Ratings/Arousal.csv"), None)
+    audio_root = next(es_dir.rglob("Emo-Soundscapes-Audio"), None)
+    if not (val_csv and aro_csv and audio_root):
+        return []
+
+    es_v = pd.read_csv(val_csv, header=None, names=["FileName", "valence"])
+    es_a = pd.read_csv(aro_csv, header=None, names=["FileName", "arousal"])
+    es_m = es_v.merge(es_a, on="FileName")
+    es_files = {
+        p.name: p
+        for p in audio_root.rglob("*.wav")
+        if "__MACOSX" not in p.parts
+    }
+
+    clips: list[ClipSpec] = []
+    for row in es_m.itertuples(index=False):
+        p = es_files.get(row.FileName)
+        if p is None:
+            continue
+        clips.append(
+            ClipSpec(
+                dataset="emo_soundscapes",
+                track_id=p.stem,
+                audio_path=p,
+                audio_type=f"soundscape_{p.parent.name}",
+                start_sec=0.0,
+                duration_sec=float(native_sec),
+                valence=float(np.clip(row.valence, -1.0, 1.0)),
+                arousal=float(np.clip(row.arousal, -1.0, 1.0)),
+            )
+        )
+    return clips
+
+
 def extract_and_save(clips: list[ClipSpec], cfg: dict, metadata_filename: str = "metadata.csv") -> pd.DataFrame:
     """Compute Mel-spectrograms for each clip, save .npy arrays, and return metadata DataFrame."""
     audio_cfg = cfg["audio"]
@@ -435,19 +617,29 @@ def plot_high_arousal_vs_calm(meta_df: pd.DataFrame, cfg: dict, out_dir: Path, s
     print(f"Saved spectrogram comparison -> {out_path}")
 
 
-def plot_va_distribution(meta_df: pd.DataFrame, out_dir: Path, show: bool = False) -> None:
+def plot_va_distribution(
+    meta_df: pd.DataFrame, out_dir: Path, show: bool = False, filename: str = "va_distribution.png", save: bool = True
+) -> None:
     """Plot standardized Valence-Arousal scatter across datasets and emotion quadrants."""
     if meta_df.empty:
         return
 
     fig, ax = plt.subplots(figsize=(8, 8))
-    colors = {"deam": "#1f77b4", "pmemo": "#ff7f0e"}
+    colors = {
+        "deam": "#1f77b4",
+        "merge": "#2ca02c",
+        "merp": "#9467bd",
+        "emo_soundscapes": "#d62728",
+        "pmemo": "#ff7f0e",
+    }
+    point_size = 10 if len(meta_df) > 1000 else 22
+    point_alpha = 0.35 if len(meta_df) > 1000 else 0.55
     for ds_name, group in meta_df.groupby("dataset"):
         ax.scatter(
             group["valence"],
             group["arousal"],
-            alpha=0.55,
-            s=22,
+            alpha=point_alpha,
+            s=point_size,
             label=f"{ds_name.upper()} (n={len(group)})",
             color=colors.get(ds_name, "#7f7f7f"),
         )
@@ -458,7 +650,7 @@ def plot_va_distribution(meta_df: pd.DataFrame, out_dir: Path, show: bool = Fals
     ax.set_ylim(-1.05, 1.05)
     ax.set_xlabel("Normalized Valence (-1 = Negative, +1 = Positive)")
     ax.set_ylabel("Normalized Arousal (-1 = Calm, +1 = Energetic)")
-    ax.set_title("Standardized Valence–Arousal Distribution Across Datasets")
+    ax.set_title(f"Standardized Valence–Arousal Distribution (n={len(meta_df)})")
 
     ax.text(0.55, 0.92, "Q1: Happy / Excited", fontsize=9, fontweight="bold")
     ax.text(-0.98, 0.92, "Q2: Angry / Tense", fontsize=9, fontweight="bold")
@@ -467,12 +659,13 @@ def plot_va_distribution(meta_df: pd.DataFrame, out_dir: Path, show: bool = Fals
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.14), ncol=2)
     ax.grid(True, alpha=0.25)
 
-    out_path = out_dir / "va_distribution.png"
-    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    if save:
+        out_path = out_dir / filename
+        fig.savefig(out_path, dpi=180, bbox_inches="tight")
+        print(f"Saved VA scatter plot -> {out_path}")
     if show:
         plt.show()
     plt.close(fig)
-    print(f"Saved VA scatter plot -> {out_path}")
 
 
 def plot_quadrant_spectral_comparison(meta_df: pd.DataFrame, out_dir: Path, show: bool = False) -> None:
@@ -510,7 +703,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Extract Mel-spectrogram + VA pairs and visualize emotions.")
     parser.add_argument(
         "--dataset",
-        choices=["all", "deam", "pmemo"],
+        choices=["all", "deam", "pmemo", "merge"],
         default="all",
         help="Dataset(s) to process (default: all).",
     )
@@ -538,6 +731,8 @@ def main() -> None:
         clips.extend(load_deam_clips(REPO_ROOT / paths["deam_raw_dir"], clip_sec, dyn_start, max_clips))
     if args.dataset in ("all", "pmemo"):
         clips.extend(load_pmemo_clips(REPO_ROOT / paths["pmemo_raw_dir"], clip_sec, max_clips))
+    if args.dataset in ("all", "merge"):
+        clips.extend(load_merge_clips(REPO_ROOT / paths["merge_raw_dir"], clip_sec, max_clips))
 
     if not clips:
         print("No valid clips found. Ensure datasets are placed under data/raw/ and inspect_datasets.py passes.")
