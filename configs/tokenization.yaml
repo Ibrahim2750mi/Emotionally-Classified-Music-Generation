@@ -1,0 +1,20 @@
+# REMI tokenisation for EMOPIA (MidiTok 3.1.1 + symusic 0.6.0).
+# EMOPIA MIDI are audio transcriptions with one nominal 120 BPM tempo and 4/4
+# metre (verified for every sampled file), so "bars" are fixed 2 s frames and
+# positions are 62.5 ms steps, not musically aligned metre.
+version: remi-v1
+pitch_range: [21, 109]          # MidiTok half-open range -> piano keys 21..108
+beat_res: {"0_4": 8, "4_12": 4} # 8 positions per beat up to 4 beats; durations up to 12 beats
+num_velocities: 32
+use_velocities: true
+use_sustain_pedals: true
+sustain_pedal_duration: false   # Pedal / PedalOff events
+use_tempos: true
+num_tempos: 22                  # 40..250 BPM in 10 BPM steps; 120 BPM is exactly representable
+tempo_range: [40, 250]
+use_time_signatures: false      # all clips are 4/4; avoids constant tokens
+special_tokens: [PAD, BOS, EOS, MASK, Q1, Q2, Q3, Q4, NONE]
+context_length: 512             # 1024 also supported
+train_stride: 256               # overlapping training chunks (tokens)
+eval_overlap: false             # evaluation chunks never overlap
+min_chunk_tokens: 32

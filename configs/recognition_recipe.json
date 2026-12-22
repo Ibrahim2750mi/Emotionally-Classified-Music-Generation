@@ -1,0 +1,86 @@
+{
+  "midi": {
+    "features": [
+      "tempo_est",
+      "rhythm_regularity",
+      "tempo_variation",
+      "note_density",
+      "onset_density",
+      "velocity_mean",
+      "velocity_std",
+      "velocity_p10",
+      "velocity_p90",
+      "pitch_mean",
+      "pitch_std",
+      "pitch_range",
+      "pitch_p10",
+      "pitch_p90",
+      "log_duration_mean",
+      "log_duration_std",
+      "ioi_mean",
+      "ioi_std",
+      "ioi_cv",
+      "articulation",
+      "polyphony_mean",
+      "polyphony_max",
+      "polyphony_std",
+      "rest_ratio",
+      "pedal_fraction",
+      "pedal_rate",
+      "silence_with_pedal_ratio",
+      "key_major_corr",
+      "key_minor_corr",
+      "mode_major_minus_minor",
+      "key_clarity",
+      "pc_rel_0",
+      "pc_rel_1",
+      "pc_rel_2",
+      "pc_rel_3",
+      "pc_rel_4",
+      "pc_rel_5",
+      "pc_rel_6",
+      "pc_rel_7",
+      "pc_rel_8",
+      "pc_rel_9",
+      "pc_rel_10",
+      "pc_rel_11",
+      "melodic_abs_interval",
+      "melodic_step_ratio",
+      "melodic_up_ratio",
+      "consonance",
+      "major_triad_ratio",
+      "minor_triad_ratio",
+      "duration_s"
+    ],
+    "C": 0.03,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "epochs": [
+      1,
+      5,
+      1
+    ]
+  },
+  "audio": {
+    "classifiers": {
+      "catboost_musical": "musical",
+      "catboost_fusion": "fusion"
+    },
+    "regressors": {
+      "kernel_ridge_valence_arousal": "fusion"
+    },
+    "preprocess": {
+      "sample_rate": 16000,
+      "clip_seconds": 10,
+      "n_fft": 1024,
+      "hop_length": 256,
+      "n_mels": 64,
+      "split_seed": 42,
+      "train_fraction": 0.8,
+      "validation_fraction": 0.1
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# CUDA environment for GPU work only: MERT embedding extraction and BiGRU (re)training.
+# Install torch from the CUDA wheel index first, then the rest:
+#   python -m pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu126
+#   python -m pip install -r requirements-gpu.txt
+-r requirements.txt
