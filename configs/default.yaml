@@ -3,6 +3,9 @@ seed: 42
 paths:
   deam_raw_dir: data/raw/deam
   pmemo_raw_dir: data/raw/pmemo
+  merge_raw_dir: data/raw/merge
+  merp_raw_dir: data/raw/merp
+  emo_soundscapes_raw_dir: data/raw/emo_soundscapes
   processed_dir: data/processed
   outputs_dir: outputs/week1
 
