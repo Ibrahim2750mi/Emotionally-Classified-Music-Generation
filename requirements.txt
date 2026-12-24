@@ -1,0 +1,7 @@
+numpy
+pandas
+librosa
+matplotlib
+joblib
+soundfile
+ipykernel
