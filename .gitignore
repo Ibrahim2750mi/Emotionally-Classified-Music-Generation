@@ -1,0 +1,5 @@
+data/
+*.mid
+*.wav
+*.pt
+__pycache__/
