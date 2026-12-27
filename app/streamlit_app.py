@@ -1,18 +1,25 @@
-"""Thin Streamlit frontend (Day 2 Walking Skeleton, UI-only presentation layer)."""
+"""Thin Streamlit frontend (Walking Skeleton, UI-only presentation layer)."""
 
 from __future__ import annotations
 
+import gc
+import sys
 from pathlib import Path
-import matplotlib.pyplot as plt
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import librosa.display
+import matplotlib.pyplot as plt
 import streamlit as st
 
 from src.api.pipeline import inspect_uploaded_audio, run_walking_skeleton_roundtrip
 
 
 st.set_page_config(page_title="Emotion Music AI — Walking Skeleton", layout="centered")
-st.title("Emotionally Classified Music AI (Walking Skeleton)")
-st.caption("Thin UI calling src/api/pipeline.py — ready for Streamlit Community Cloud.")
+st.title("Emotionally Classified Music AI")
+st.caption("Thin UI over src/api/pipeline.py — Walking Skeleton for Streamlit Community Cloud.")
 
 tab_gen, tab_cls = st.tabs(["1. MIDI -> REMI -> FluidSynth", "2. MP3/WAV Decode & Log-Mel"])
 
@@ -26,8 +33,14 @@ with tab_gen:
         if res["wav_bytes"] is not None:
             st.audio(res["wav_bytes"], format="audio/wav")
             st.download_button("Download WAV", res["wav_bytes"], file_name="skeleton.wav")
+            decoded = inspect_uploaded_audio(res["wav_bytes"], suffix=".wav")
+            st.info(
+                f"Synthesized WAV decode verified: {decoded['raw_duration_sec']}s "
+                f"@ {decoded['sample_rate']} Hz, RMS={decoded['raw_rms']:.4f}"
+            )
         else:
             st.warning(f"FluidSynth unavailable locally: {res['synth_error']}")
+        gc.collect()
 
 with tab_cls:
     uploaded = st.file_uploader("Upload a short .mp3 or .wav clip", type=["mp3", "wav"])
@@ -46,3 +59,4 @@ with tab_cls:
         ax.set_title("Log-Mel Spectrogram")
         st.pyplot(fig)
         plt.close(fig)
+        gc.collect()
