@@ -1,0 +1,6 @@
+.venv/
+DEAM/
+*.mp3
+*.npz
+.ipynb_checkpoints/
+__pycache__/
