@@ -38,3 +38,44 @@ HOP_LENGTH = 512
 N_MELS = 128
 
 RANDOM_SEED = 42
+
+# Week 2 - Training configuration
+
+BATCH_SIZE = 16
+NUM_WORKERS = 0
+
+STATS_PATH = PROCESSED_PATH / "normalization_stats.npz"
+
+# Training hyperparameters
+
+EPOCHS = 30
+LEARNING_RATE = 0.001
+
+EARLY_STOPPING_PATIENCE = 5
+
+LR_PATIENCE = 2
+LR_FACTOR = 0.5
+
+
+# Model checkpoints and results
+
+CHECKPOINT_DIR = PRIVATE_ROOT / "checkpoints" / "custom_cnn"
+
+RESULTS_DIR = PRIVATE_ROOT / "results" / "custom_cnn"
+
+BEST_MODEL_PATH = CHECKPOINT_DIR / "best_model.pth"
+
+LATEST_MODEL_PATH = CHECKPOINT_DIR / "latest_model.pth"
+
+HISTORY_PATH = RESULTS_DIR / "history.csv"
+
+
+# Final selected emotion regression model
+
+FINAL_MODEL_PATH = (
+    PRIVATE_ROOT
+    / "checkpoints"
+    / "experiments"
+    / "bilstm_balanced"
+    / "best_model.pth"
+)

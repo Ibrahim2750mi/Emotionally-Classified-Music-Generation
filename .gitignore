@@ -107,3 +107,49 @@ token.json
 
 # Local experiments
 scratch/
+
+
+# Week 2 - Deep Learning and Experiments
+
+# Training and evaluation outputs
+results/
+experiments/
+training_logs/
+runs/
+logs/
+wandb/
+tensorboard/
+
+# Model checkpoints and pretrained weights
+checkpoints/
+pretrained_weights/
+saved_models/
+model_weights/
+
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.joblib
+*.pkl
+
+# Private inference audio
+test_audio/
+private_audio/
+
+# Generated numerical data
+*.npy
+*.npz
+
+# Private configuration
+.env
+.env.*
+!.env.example
+
+# Credentials and private keys
+*.pem
+*.key
+credentials.json
+secrets.json
