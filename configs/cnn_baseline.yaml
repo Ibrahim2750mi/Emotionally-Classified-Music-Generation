@@ -1,0 +1,12 @@
+seed: 42
+threads: 4
+temporal_pool: 8
+ridge_alphas: [1, 16, 128, 512]
+random_fourier_features: 512
+cnn:
+  epochs: 32
+  patience: 7
+  batch_size: 64
+  learning_rate: 0.001
+  weight_decay: 0.001
+  dropout: 0.2

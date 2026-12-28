@@ -1,0 +1,17 @@
+# Curated same-composition groups for EMOPIA song-level partitioning.
+# Candidate pairs were flagged automatically (YouTube-title token overlap and
+# transposition-invariant melody 5-gram overlap) and adjudicated manually.
+# Merged songs always share one partition. Titles are used for grouping only,
+# never as model inputs.
+melody_jaccard_threshold: 0.2     # automatic merge for top-voice interval 5-gram Jaccard >= 0.2
+                                  # (only 4 of ~570k cross-song clip pairs exceed it)
+curated_groups:
+  - songs: [TNoaOTrTkTQ, bIx4DwkZxFY]
+    reason: identical compilation title ("Sweet & Happy Spring Kpop Piano"); melody Jaccard 0.40
+  - songs: [3N2G21U7guk, 8izVTDgBQPc]
+    reason: two covers of "King of Kings" (Hillsong)
+  - songs: [UE0y8MHqT-g, yZGBxiNPu3k]
+    reason: Game of Thrones main theme (medley and piano version)
+not_merged:
+  - same composer or series but different compositions (e.g. several Michael Ortega originals,
+    "Dark Piano" originals). Artist-level effects remain a documented limitation.

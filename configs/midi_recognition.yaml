@@ -1,0 +1,44 @@
+# Symbolic (EMOPIA) emotion recognition. Selection uses validation data only;
+# the locked test partition is evaluated once by a separate final command.
+seed: 42
+seeds: [42, 43, 44]
+handcrafted:
+  logistic_C_grid: [0.03, 0.1, 0.3, 1.0, 3.0]   # chosen by grouped 5-fold CV inside the training partition
+  random_forest: {n_estimators: 500, min_samples_leaf: 3, max_features: sqrt}
+  dev_pool_cv_folds: 5                           # supplementary grouped CV over train+validation
+gru:
+  context_length: 512
+  emb: 128
+  hidden: 128
+  layers: 1
+  dropout: 0.2
+  lr: 0.001
+  weight_decay: 0.01
+  batch: 32
+  max_epochs: 30
+  patience: 6
+  warmup_epochs: 1
+  aux_weight: 0.25
+  aug_max_epochs: 12    # augmented runs: each epoch holds ~7x the gradient steps (fixed before any neural result)
+  aug_patience: 4
+transformer:
+  context_length: 512
+  d: 128
+  layers: 4
+  heads: 4
+  ff: 512
+  dropout: 0.2
+  lr: 0.0003
+  weight_decay: 0.01
+  batch: 32
+  max_epochs: 40
+  patience: 8
+  warmup_epochs: 2
+  aux_weight: 0.25
+  aug_max_epochs: 15
+  aug_patience: 4
+augmentation:
+  enabled: false        # reference experiments use real, unaugmented training MIDI
+  transpositions: [-2, -1, 1, 2]
+  tempo_factors: [0.95, 1.05]
+  velocity_offsets: []

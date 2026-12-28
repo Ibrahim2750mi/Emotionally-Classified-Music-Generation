@@ -1,105 +1,129 @@
 # Emotionally Classified Music Generation
 
-Emotion-conditioned music generation using audio signal processing, machine learning and symbolic music modelling.
+Learning musical emotion from audio and MIDI to build an emotion-conditioned piano generation system.
 
-**Contributor:** [Sohan023](https://github.com/Sohan023) · IIT Roorkee Tinkering Lab Winter Project
+**Sohan023 Â· IIT Roorkee Tinkering Lab Winter Project 2026**
 
-Music emotion is subjective and changes over time. This project represents emotion using continuous valence (negative to positive) and arousal (low to high), with four quadrants: happy (+,+), angry (−,+), sad (−,−), calm (+,−). Zero belongs to the positive side. These labels are operational categories, not universal judgements.
+The project recognises musical emotion from recordings and symbolic piano performances. The current system scores candidates and estimates valence and arousal. Emotion-conditioned generation is planned.
 
-The intended system will recognise emotion and later generate and rank symbolic music for a requested emotion. **This branch completes Week 1 preprocessing and exploration; recognition and generation are future work here.**
-
-| Milestone | Scope | Status in this branch |
+| Week | Milestone | Status |
 | --- | --- | --- |
-| Week 1 | Digital audio, STFT, Mel features and emotion labels | Implemented and verified |
-| Week 2 | Spectrogram CNN and emotion recognition | Next |
-| Later weeks | Emotion-conditioned generation, rendering and evaluation | Planned |
+| 1 | Audio DSP and emotion dataset exploration | Complete |
+| 2 | Audio and symbolic emotion recognition | Complete |
+| 3 | Emotion-conditioned piano generation | Planned |
+| 4 | Audio synthesis, interactive demonstration and video | Planned |
 
-## Data and signal processing
+## Emotion representation
 
-[DEAM](https://cvml.unige.ch/databases/DEAM/) supplies music recordings and dynamic valence/arousal annotations. [EMOPIA 2.2](https://zenodo.org/records/5257995) supplies emotion-labelled piano MIDI. Download through their official pages and follow the dataset terms; source recordings and archives are not redistributed here.
+Russell's circumplex describes emotion along valence and arousal. The classifier uses the signs of these continuous values.
 
-| DEAM partition | Songs | Labelled 10-second windows |
-| --- | ---: | ---: |
-| Training | 1,442 | 5,132 |
-| Validation | 180 | 673 |
-| Historical test | 180 | 655 |
-| Total | 1,802 | 6,460 |
+| Quadrant | Label | Valence | Arousal |
+| --- | --- | --- | --- |
+| Q1 | Happy | Positive | High |
+| Q2 | Angry | Negative | High |
+| Q3 | Sad | Negative | Low |
+| Q4 | Calm | Positive | Low |
 
-The pipeline also prepares 1,071 EMOPIA MIDI clips. Its initial song split is a preprocessing output, not a claim about later recognition evaluation.
+Zero is assigned to the positive side. These categories simplify subjective annotations.
 
 ```mermaid
 flowchart LR
-    A[Audio archive] --> B[Float decoding · mono · 16 kHz]
-    B --> C[Aligned 10-second windows]
-    D[Paired 2 Hz annotations] --> C
-    C --> E[Hann STFT · power]
-    E --> F[64 Mel bands · log power]
-    F --> G[Keyed features and label manifest]
+    A[Audio] --> B[Preprocessing]
+    B --> C[Acoustic and musical features]
+    C --> D[Audio classification and V/A regression]
+    E[MIDI] --> F[REMI and symbolic features]
+    F --> G[MIDI emotion recognition]
+    D --> H[Candidate scoring]
+    G --> H
+    H -.-> I[Planned generation evaluation]
 ```
 
-Audio is decoded to floating-point amplitude, channels are averaged, and polyphase resampling preserves timing. There is **no per-recording peak or loudness normalisation**: the original energy differences are retained. STFT uses a 1,024-sample Hann window and 256-sample hop. Squared magnitudes are normalised by the squared window sum, mapped through 64 HTK Mel filters, floored at 1e-10, and converted to decibels. Output shape is **64 × 622 float32** per window.
+## Data and processing
 
-Windows begin at the first paired annotation timestamp and require all 20 half-second ratings on both axes. Labels are their arithmetic means. Incomplete or effectively silent windows are excluded; no silence trimming or speculative annotation time shift is applied. Song-level seeded 80/10/10 assignment keeps all windows of a recording together. See [processing details](docs/preprocessing.md).
+[DEAM](https://cvml.unige.ch/databases/DEAM/) provides dynamic valence and arousal annotations for audio. This project uses 1,802 songs and 6,460 labelled 10-second windows. [EMOPIA 2.2](https://zenodo.org/records/5257995) provides 1,071 usable piano MIDI clips, split into 749 training, 159 validation and 163 test clips. The MIDI test contains 47 songs.
 
-## Training-only exploration
+Week 1 decodes audio to float, averages channels and resamples to 16 kHz. It aligns complete windows to paired half-second annotations and computes 64-band log-Mel spectrograms using a 1,024-point Hann STFT and 256-sample hop. Song-level splits keep windows from one recording together. Amplitude is preserved without per-recording peak normalisation.
 
-![Training quadrant, emotion and duration distributions](docs/figures/week1/distribution.png)
+![Training high-arousal and calm comparison](docs/figures/week1/arousal_comparison.png)
 
-The duration plot counts recordings once; quadrant and valence/arousal plots count windows. Long recordings can therefore influence the window distribution more strongly.
+The examples use deterministic median-based selection from training windows and share scales. Their spectral differences describe these recordings alone. [Preprocessing details](docs/preprocessing.md)
 
-![High-arousal and calm comparison](docs/figures/week1/arousal_comparison.png)
+## Recognition
 
-Both examples are genuine training windows. Selection uses the nearest window to the coordinate-wise median within (1) positive-arousal windows and (2) positive-valence, negative-arousal windows, with a stable feature-key tie break. [Selection records](docs/figures/week1/examples.json) contain the exact labels and timestamps.
+The official spectrogram CNN predicts continuous valence and arousal using a compact 26,998-parameter network. The training entry point reconstructs the data orchestration around the recovered training loop. The historical checkpoint is unavailable, so its reported scores come from stored predictions. The new CLI has passed synthetic and small development-data smoke checks.
 
-The positive-arousal example shows stronger broadband energy and more pronounced repeated transients; the calm example concentrates more energy at lower frequencies. This is a comparison of two recordings, not evidence that these patterns universally determine emotion. Durations, waveform limits, frequency ranges and within-row colour scales are shared.
+The audio classifier averages CatBoost probabilities from 309-dimensional acoustic and musical features and a 709-dimensional view that adds frozen MusiCNN embeddings. A kernel ridge head supplies fast continuous estimates. The separate MERT and ridge regressor adds pretrained MERT features for valence and arousal.
 
-## Reproduce Week 1
+The MIDI ensemble averages a handcrafted-feature logistic classifier and three augmented BiGRU models over REMI tokens. Predictions and candidate rankings use the same four emotion labels. Evaluation keeps songs and identified duplicate groups together.
 
-Python 3.11 is the supported environment. From the repository root:
+| Model and partition | Accuracy | Macro F1 | Balanced accuracy |
+| --- | ---: | ---: | ---: |
+| CNN, historical audio test | 51.30% | 0.3715 | 0.3708 |
+| CatBoost, development grouped OOF | 61.91% | 0.5049 | 0.5024 |
+| CatBoost, deployed historical audio test | 58.78% | 0.4641 | 0.4642 |
+| CatBoost, development refit historical test | 57.86% | 0.4703 | 0.4670 |
+| MIDI fusion, validation | 71.70% | 0.7117 | — |
+| MIDI fusion, independent test | 69.33% | 0.6931 | 0.6905 |
+
+MERT and ridge achieved historical audio test RÂ² of 0.314 for valence and 0.653 for arousal. DEAM's historical test was previously used in earlier modules. The independent MIDI result applies to symbolic piano clips. [Detailed aggregate results](docs/recognition_results.json) and [methodology](docs/emotion_recognition.md)
+
+![Audio and MIDI confusion matrices](docs/figures/week2/confusion.png)
+
+![Historical CNN training curve](docs/figures/week2/cnn_training_curve.png)
+
+![Training-only feature correlations](docs/figures/week2/feature_emotion_correlation.png)
+
+The correlation analysis covers 100 training songs and 332 windows. It is exploratory.
+
+## Install and verify
+
+Use Python 3.11 from the repository root.
 
 ```powershell
+git clone --branch week-2-emotion-recognition https://github.com/Sohan023/Emotionally-Classified-Music-Generation.git
+Set-Location Emotionally-Classified-Music-Generation
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pytest -q
+python -m src.audio.cnn_baseline_training --smoke --device cpu
 ```
 
-Place the official downloads at:
+The synthetic checks work without datasets or trained bundles. Asset-dependent tests skip when local assets are absent. [Setup and training](docs/setup.md) covers official downloads, model preparation and GPU options. Trained bundles and pretrained weights are excluded from Git.
 
-```text
-data/raw/DEAM_audio.zip
-data/raw/DEAM_Annotations.zip
-data/raw/EMOPIA_2.2.zip
-```
+## Use the trained system
 
-Then run:
+After preparing the assets and bundles described in the setup guide, run
 
 ```powershell
-python -m src.preprocessing.prepare_dataset
-python -m scripts.visualize_week1
+python -m src.interfaces audio recording.wav
+python -m src.interfaces va recording.wav
+python -m src.interfaces midi piece.mid
+python -m src.interfaces rank --target calm a.mid b.mid
 ```
 
-The preparation command requires a fresh output directory and never overwrites existing results. Use `--raw` and `--output` for custom locations, or set `EMOTION_DATA_DIR` before launching Python. It writes `data/cache/prepared/{mel.zip,notes.zip,deam.csv,emopia.csv,summary.json,exclusions.csv}`. A DEAM manifest row contains song ID, archive member, stable feature key, start milliseconds, valence, arousal and partition; `mel.zip` maps the feature key to its NumPy array. No dataset is needed for the synthetic unit tests; the cache-dependent test skips when data are absent.
+The selected audio classifier was checked on one development recording. Five seconds produced a padded window with `sad`, V=0.0305 and A=0.0074. Ten seconds produced `calm`, V=0.0864 and A=âˆ’0.0029. Fifteen seconds produced `calm` across two windows, V=0.1056 and A=âˆ’0.0041. The corresponding winning probabilities were 0.7391, 0.5869 and 0.4756. A validation MIDI example scored happy with probability 0.7355. The cached MERT regressor returned V=0.0309 and A=−0.0967 for the five-second audio example. These audio class results use the CatBoost and kernel ridge bundle. The `va` command defaults to the separate MERT regressor.
 
-## Repository
+## Repository guide
 
 | Path | Purpose |
 | --- | --- |
-| `configs/preprocessing.yaml` | Sampling, features and split seed |
-| `src/preprocessing/` | Audio, MIDI, annotations, STFT and dataset preparation |
-| `scripts/visualize_week1.py` | Executable exploration and comparison |
-| `tests/test_preprocessing.py` | Signal, alignment, split and MIDI checks |
-| `docs/figures/week1/` | Compact derived figures, no audio |
+| `src/preprocessing/` | Audio and MIDI preparation |
+| `src/audio/` | Spectrogram CNN, features, audio models and evaluation |
+| `src/symbolic/` | MIDI tokenisation, features, models and ranking |
+| `src/interfaces.py` | Prediction and candidate scoring CLI |
+| `configs/` | Preprocessing and selected model recipes |
+| `scripts/` | Setup, verification and figure reproduction |
+| `tests/` | Unit and integration checks |
+| `notebooks/` | Training-only dataset exploration |
+| `docs/` | Methods, results and setup |
 
-Verification: four automated tests passed, one optional prepared-cache test skipped in the clean clone. The figure script decoded two representative training recordings, computed the documented transforms and inspected training-recording duration metadata. Full preprocessing was not repeated for submission.
+## Limitations and next steps
 
-Week 2 will add the required spectrogram CNN baseline, short-clip classification and continuous valence/arousal prediction. Generation remains planned.
+Valence is harder to predict than arousal in DEAM. Recorded music and rendered piano differ in timbre and recording conditions, so cross-domain scores need separate interpretation. The historical CNN weights were removed during earlier cleanup and cannot be independently rescored. MERT and MusiCNN require external assets with their own terms.
 
-## References and attribution
+Week 3 will explore an emotion-conditioned Transformer for piano continuation. An interactive application and audio rendering remain planned.
 
-- Russell, J. A. (1980), *A circumplex model of affect* — emotion representation.
-- [DEAM dataset and publications](https://cvml.unige.ch/databases/DEAM/).
-- [EMOPIA project](https://github.com/annahung31/EMOPIA) and [2.2 archive](https://zenodo.org/records/5257995).
-- NumPy, SciPy, SoundFile, pretty_midi and Matplotlib provide numerical, audio, MIDI and plotting utilities.
+## References
 
-The upstream [GPL-3.0 license](LICENSE) and contributor workflow are preserved. Dataset and third-party asset terms remain separate from the source-code license.
+[Russell's circumplex model](https://doi.org/10.1037/h0077714), [DEAM](https://cvml.unige.ch/databases/DEAM/), [EMOPIA](https://github.com/annahung31/EMOPIA), [MusiCNN and Essentia models](https://essentia.upf.edu/models.html), and [MERT](https://huggingface.co/m-a-p/MERT-v1-95M). The source is distributed under the upstream [GPL-3.0 license](LICENSE). Dataset and model terms apply separately.

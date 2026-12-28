@@ -1,0 +1,569 @@
+{
+  "classification": [
+    {
+      "name": "Audio CatBoost, deployed",
+      "partition": "historical test",
+      "accuracy": 0.5877862595419847,
+      "macro_f1": 0.4641079230418608,
+      "balanced_accuracy": 0.46423565536068145,
+      "per_class": {
+        "happy": {
+          "precision": 0.6602739726027397,
+          "recall": 0.7953795379537953,
+          "f1": 0.7215568862275449,
+          "support": 303
+        },
+        "angry": {
+          "precision": 0.35294117647058826,
+          "recall": 0.2,
+          "f1": 0.2553191489361702,
+          "support": 120
+        },
+        "sad": {
+          "precision": 0.603448275862069,
+          "recall": 0.6441717791411042,
+          "f1": 0.6231454005934718,
+          "support": 163
+        },
+        "calm": {
+          "precision": 0.3125,
+          "recall": 0.21739130434782608,
+          "f1": 0.2564102564102564,
+          "support": 69
+        }
+      },
+      "confusion_matrix": [
+        [
+          241,
+          36,
+          16,
+          10
+        ],
+        [
+          67,
+          24,
+          26,
+          3
+        ],
+        [
+          30,
+          8,
+          105,
+          20
+        ],
+        [
+          27,
+          0,
+          27,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "Audio CatBoost, development refit",
+      "partition": "historical test",
+      "accuracy": 0.5786259541984733,
+      "macro_f1": 0.47030614326455417,
+      "balanced_accuracy": 0.4670432027198452,
+      "per_class": {
+        "happy": {
+          "precision": 0.6555555555555556,
+          "recall": 0.7788778877887789,
+          "f1": 0.7119155354449472,
+          "support": 303
+        },
+        "angry": {
+          "precision": 0.3684210526315789,
+          "recall": 0.23333333333333334,
+          "f1": 0.2857142857142857,
+          "support": 120
+        },
+        "sad": {
+          "precision": 0.5914634146341463,
+          "recall": 0.5950920245398773,
+          "f1": 0.5932721712538226,
+          "support": 163
+        },
+        "calm": {
+          "precision": 0.32727272727272727,
+          "recall": 0.2608695652173913,
+          "f1": 0.2903225806451613,
+          "support": 69
+        }
+      },
+      "confusion_matrix": [
+        [
+          236,
+          40,
+          14,
+          13
+        ],
+        [
+          64,
+          28,
+          27,
+          1
+        ],
+        [
+          35,
+          8,
+          97,
+          23
+        ],
+        [
+          25,
+          0,
+          26,
+          18
+        ]
+      ]
+    },
+    {
+      "name": "Audio CatBoost, grouped OOF",
+      "partition": "development 5-fold OOF",
+      "accuracy": 0.6191214470284238,
+      "macro_f1": 0.5048803730919416,
+      "balanced_accuracy": 0.5023547130172566,
+      "per_class": {
+        "happy": {
+          "precision": 0.7051515151515152,
+          "recall": 0.8026905829596412,
+          "f1": 0.7507662526213905,
+          "support": 2899
+        },
+        "angry": {
+          "precision": 0.5190082644628099,
+          "recall": 0.35241301907968575,
+          "f1": 0.4197860962566845,
+          "support": 891
+        },
+        "sad": {
+          "precision": 0.5596910112359551,
+          "recall": 0.6619601328903655,
+          "f1": 0.606544901065449,
+          "support": 1204
+        },
+        "calm": {
+          "precision": 0.3277310924369748,
+          "recall": 0.19235511713933415,
+          "f1": 0.24242424242424243,
+          "support": 811
+        }
+      },
+      "confusion_matrix": [
+        [
+          2327,
+          217,
+          203,
+          152
+        ],
+        [
+          408,
+          314,
+          141,
+          28
+        ],
+        [
+          204,
+          63,
+          797,
+          140
+        ],
+        [
+          361,
+          11,
+          283,
+          156
+        ]
+      ]
+    },
+    {
+      "name": "MIDI fusion, independent test",
+      "partition": "locked test",
+      "accuracy": 0.6932515337423313,
+      "macro_f1": 0.6931185195814267,
+      "balanced_accuracy": 0.6904957045521873,
+      "per_class": {
+        "happy": {
+          "precision": 0.7567567567567568,
+          "recall": 0.7368421052631579,
+          "f1": 0.7466666666666667,
+          "support": 38
+        },
+        "angry": {
+          "precision": 0.8,
+          "recall": 0.6153846153846154,
+          "f1": 0.6956521739130435,
+          "support": 39
+        },
+        "sad": {
+          "precision": 0.625,
+          "recall": 0.6097560975609756,
+          "f1": 0.6172839506172839,
+          "support": 41
+        },
+        "calm": {
+          "precision": 0.6428571428571429,
+          "recall": 0.8,
+          "f1": 0.7128712871287128,
+          "support": 45
+        }
+      },
+      "confusion_matrix": [
+        [
+          28,
+          6,
+          3,
+          1
+        ],
+        [
+          3,
+          24,
+          7,
+          5
+        ],
+        [
+          2,
+          0,
+          25,
+          14
+        ],
+        [
+          4,
+          0,
+          5,
+          36
+        ]
+      ]
+    },
+    {
+      "name": "MIDI fusion, validation",
+      "partition": "validation",
+      "accuracy": 0.7169811320754716,
+      "macro_f1": 0.7116536402372386,
+      "balanced_accuracy": 0.7113802827217461,
+      "per_class": {
+        "happy": {
+          "precision": 0.6285714285714286,
+          "recall": 0.6111111111111112,
+          "f1": 0.6197183098591549,
+          "support": 36
+        },
+        "angry": {
+          "precision": 0.7692307692307693,
+          "recall": 0.7317073170731707,
+          "f1": 0.75,
+          "support": 41
+        },
+        "sad": {
+          "precision": 0.7027027027027027,
+          "recall": 0.7027027027027027,
+          "f1": 0.7027027027027027,
+          "support": 37
+        },
+        "calm": {
+          "precision": 0.75,
+          "recall": 0.8,
+          "f1": 0.7741935483870968,
+          "support": 45
+        }
+      },
+      "confusion_matrix": [
+        [
+          22,
+          9,
+          2,
+          3
+        ],
+        [
+          9,
+          30,
+          2,
+          0
+        ],
+        [
+          2,
+          0,
+          26,
+          9
+        ],
+        [
+          2,
+          0,
+          7,
+          36
+        ]
+      ]
+    },
+    {
+      "name": "MIDI logistic, validation",
+      "partition": "validation",
+      "accuracy": 0.6918238993710691,
+      "macro_f1": 0.6839405160057334,
+      "balanced_accuracy": 0.6842150076906175,
+      "per_class": {
+        "happy": {
+          "precision": 0.5588235294117647,
+          "recall": 0.5277777777777778,
+          "f1": 0.5428571428571428,
+          "support": 36
+        },
+        "angry": {
+          "precision": 0.7021276595744681,
+          "recall": 0.8048780487804879,
+          "f1": 0.75,
+          "support": 41
+        },
+        "sad": {
+          "precision": 0.75,
+          "recall": 0.6486486486486487,
+          "f1": 0.6956521739130435,
+          "support": 37
+        },
+        "calm": {
+          "precision": 0.7391304347826086,
+          "recall": 0.7555555555555555,
+          "f1": 0.7472527472527473,
+          "support": 45
+        }
+      },
+      "confusion_matrix": [
+        [
+          19,
+          12,
+          3,
+          2
+        ],
+        [
+          7,
+          33,
+          0,
+          1
+        ],
+        [
+          3,
+          1,
+          24,
+          9
+        ],
+        [
+          5,
+          1,
+          5,
+          34
+        ]
+      ]
+    },
+    {
+      "name": "Linear ridge, historical",
+      "partition": "historical test",
+      "accuracy": 0.5572519083969466,
+      "macro_f1": 0.40951223878146376,
+      "balanced_accuracy": 0.40963974331548925,
+      "per_class": {
+        "happy": {
+          "precision": 0.6123853211009175,
+          "recall": 0.8811881188118812,
+          "f1": 0.7225981055480379,
+          "support": 303
+        },
+        "angry": {
+          "precision": 0.22950819672131148,
+          "recall": 0.11666666666666667,
+          "f1": 0.15469613259668508,
+          "support": 120
+        },
+        "sad": {
+          "precision": 0.6764705882352942,
+          "recall": 0.4233128834355828,
+          "f1": 0.5207547169811321,
+          "support": 163
+        },
+        "calm": {
+          "precision": 0.26785714285714285,
+          "recall": 0.21739130434782608,
+          "f1": 0.24,
+          "support": 69
+        }
+      },
+      "confusion_matrix": [
+        [
+          267,
+          13,
+          9,
+          14
+        ],
+        [
+          94,
+          14,
+          8,
+          4
+        ],
+        [
+          40,
+          31,
+          69,
+          23
+        ],
+        [
+          35,
+          3,
+          16,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "Fourier ridge, historical",
+      "partition": "historical test",
+      "accuracy": 0.5587786259541985,
+      "macro_f1": 0.3962467623538437,
+      "balanced_accuracy": 0.40520036916335006,
+      "per_class": {
+        "happy": {
+          "precision": 0.6,
+          "recall": 0.8910891089108911,
+          "f1": 0.7171314741035857,
+          "support": 303
+        },
+        "angry": {
+          "precision": 0.1891891891891892,
+          "recall": 0.058333333333333334,
+          "f1": 0.08917197452229299,
+          "support": 120
+        },
+        "sad": {
+          "precision": 0.6851851851851852,
+          "recall": 0.4539877300613497,
+          "f1": 0.5461254612546126,
+          "support": 163
+        },
+        "calm": {
+          "precision": 0.25,
+          "recall": 0.21739130434782608,
+          "f1": 0.23255813953488372,
+          "support": 69
+        }
+      },
+      "confusion_matrix": [
+        [
+          270,
+          18,
+          3,
+          12
+        ],
+        [
+          91,
+          7,
+          14,
+          8
+        ],
+        [
+          54,
+          10,
+          74,
+          25
+        ],
+        [
+          35,
+          2,
+          17,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "Spectrogram CNN, historical",
+      "partition": "historical test",
+      "accuracy": 0.5129770992366413,
+      "macro_f1": 0.37147836330579276,
+      "balanced_accuracy": 0.3707680904126689,
+      "per_class": {
+        "happy": {
+          "precision": 0.6030150753768844,
+          "recall": 0.7920792079207921,
+          "f1": 0.6847360912981455,
+          "support": 303
+        },
+        "angry": {
+          "precision": 0.16666666666666666,
+          "recall": 0.13333333333333333,
+          "f1": 0.14814814814814814,
+          "support": 120
+        },
+        "sad": {
+          "precision": 0.5853658536585366,
+          "recall": 0.44171779141104295,
+          "f1": 0.5034965034965035,
+          "support": 163
+        },
+        "calm": {
+          "precision": 0.21052631578947367,
+          "recall": 0.11594202898550725,
+          "f1": 0.14953271028037382,
+          "support": 69
+        }
+      },
+      "confusion_matrix": [
+        [
+          240,
+          44,
+          10,
+          9
+        ],
+        [
+          85,
+          16,
+          16,
+          3
+        ],
+        [
+          45,
+          28,
+          72,
+          18
+        ],
+        [
+          28,
+          8,
+          25,
+          8
+        ]
+      ]
+    }
+  ],
+  "regression": [
+    {
+      "model": "MERT + ridge",
+      "partition": "historical test",
+      "n": 655,
+      "valence": {
+        "mae": 0.16037119825238091,
+        "rmse": 0.2133939066150399,
+        "pearson_r": 0.5773816683296314,
+        "r2": 0.3135103388095626
+      },
+      "arousal": {
+        "mae": 0.13076414693973024,
+        "rmse": 0.17005976523092517,
+        "pearson_r": 0.8116783434390652,
+        "r2": 0.6526848118097464
+      }
+    }
+  ],
+  "cnn": {
+    "parameters": 26998,
+    "checkpoint": "Original unavailable; scores from stored predictions.",
+    "best_epoch": 6
+  },
+  "midi_validation": {
+    "accuracy": 0.717,
+    "macro_f1": 0.7117
+  },
+  "labels": [
+    "happy",
+    "angry",
+    "sad",
+    "calm"
+  ]
+}

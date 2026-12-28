@@ -1,0 +1,80 @@
+# Model registry for src/interfaces.py: one canonical bundle per task, chosen on development
+# (validation / out-of-fold) evidence before the one-time test evaluations. Defaults change only here.
+# `path` is relative to the models directory (models/, or EMOTION_MODELS_DIR).
+# `original_id` keeps the experiment identifier used in results/ and the historical documents.
+
+audio:                                   # 4-quadrant emotion of a recording
+  default: audio_emotion_classifier
+  versions:
+    audio_emotion_classifier:
+      kind: audio_classifier
+      path: audio_emotion_classifier
+      original_id: B0 (Module 2.1 retry bundle; Boost-musical + Boost-fusion CatBoost, Kernel-fusion V/A head)
+      description: >-
+        Mean of two CatBoost classifiers on 309-D and 709-D window features (acoustic, musical, MusiCNN).
+        Validation accuracy 0.621, macro F1 0.543; historical DEAM test accuracy 0.588 (this bundle), 0.579 for the B0
+        development-pool refit scored by the one-time test.
+
+audio_regression:                        # continuous valence / arousal of a recording
+  default: audio_valence_arousal_regressor
+  versions:
+    audio_valence_arousal_regressor:
+      kind: mert_ridge
+      path: audio_valence_arousal_regressor
+      original_id: M6-mert+709-ridge
+      requires: MERT-v1-95M weights in the Hugging Face cache (set HF_HOME)
+      description: >-
+        Ridge per axis on [MERT-v1-95M layer average | 709-D]; selected by out-of-fold mean CCC
+        (0.679). One-time DEAM test: valence R2 0.314, arousal R2 0.653.
+    audio_emotion_classifier:
+      kind: audio_classifier
+      path: audio_emotion_classifier
+      original_id: Kernel-fusion (Module 2.1)
+      description: Kernel ridge V/A head of the audio emotion classifier; no MERT needed (fast fallback).
+
+audio_ranking:                           # rank generated audio candidates by target-emotion probability
+  default: audio_valence_arousal_regressor
+  versions:
+    audio_valence_arousal_regressor:
+      kind: mert_ridge
+      path: audio_valence_arousal_regressor
+      original_id: M6-mert+709-ridge
+      description: Selected for audio ranking by the pre-declared AUROC-then-AP rule on out-of-fold predictions.
+    audio_emotion_classifier:
+      kind: audio_classifier
+      path: audio_emotion_classifier
+      original_id: B0
+      description: Ranking by the audio emotion classifier's probabilities; no MERT needed.
+
+symbolic:                                # 4-quadrant emotion of a piano MIDI and candidate ranking
+  default: midi_emotion_ensemble
+  versions:
+    midi_emotion_ensemble:
+      kind: midi_ensemble
+      path: midi_emotion_ensemble
+      original_id: F1-fusion (G1a-logistic + G2-bigru-aug-ens3), development-pool refit
+      description: >-
+        Equal-weight mean of a handcrafted-feature logistic regression and a 3-seed BiGRU on REMI tokens.
+        Selected on validation (train-only members: macro F1 0.712). One-time EMOPIA test (163 clips,
+        47 songs): accuracy 0.693, macro F1 0.693, balanced accuracy 0.690.
+    midi_feature_classifier:
+      kind: feature_classifier
+      path: midi_emotion_ensemble/feature_classifier.joblib
+      original_id: G1a-logistic, development-pool refit (member of F1-fusion)
+      description: The ensemble's feature member alone; fast, no PyTorch. Not separately test-evaluated.
+
+# Identifiers used before the 2026-12-21 restructuring. Each resolves to the bundle that replaced it;
+# retired ones raise an error naming the replacement.
+aliases:
+  audio-2.1-retry-b0: audio_emotion_classifier
+  audio-2.1-retry-kernel-fusion: audio_emotion_classifier
+  audio-va-2.3-m6: audio_valence_arousal_regressor
+  M6-mert+709-ridge: audio_valence_arousal_regressor
+  symbolic-2.4-f1-fusion: midi_emotion_ensemble
+  F1-fusion: midi_emotion_ensemble
+retired:
+  symbolic-2.3-g1a-train: G1a train-partition fit (superseded by the development-pool refit midi_feature_classifier)
+  G1a-logistic: G1a train-partition fit (superseded by the development-pool refit midi_feature_classifier)
+  symbolic-2.3-g1b-train: G1b random forest (not selected)
+  G1b-random-forest: G1b random forest (not selected)
+  symbolic-2.4-f1-fusion-train: F1-fusion train-partition members (superseded by midi_emotion_ensemble)
