@@ -1,0 +1,122 @@
+{
+ "small_cnn": {
+  "over_clips": {
+   "r2": {
+    "valence": 0.5002999901771545,
+    "arousal": 0.41589999198913574
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.6980000138282776,
+    "arousal": 0.7519999742507935
+   },
+   "ccc": {
+    "valence": 0.687,
+    "arousal": 0.654
+   }
+  },
+  "over_songs": {
+   "r2": {
+    "valence": 0.5642,
+    "arousal": 0.501
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.656,
+    "arousal": 0.691
+   },
+   "ccc": {
+    "valence": 0.715,
+    "arousal": 0.689
+   }
+  }
+ },
+ "resnet18": {
+  "over_clips": {
+   "r2": {
+    "valence": 0.525600016117096,
+    "arousal": 0.5108000040054321
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.6759999990463257,
+    "arousal": 0.6819999814033508
+   },
+   "ccc": {
+    "valence": 0.691,
+    "arousal": 0.693
+   }
+  },
+  "over_songs": {
+   "r2": {
+    "valence": 0.5866,
+    "arousal": 0.579
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.636,
+    "arousal": 0.629
+   },
+   "ccc": {
+    "valence": 0.719,
+    "arousal": 0.724
+   }
+  }
+ },
+ "mert": {
+  "over_clips": {
+   "r2": {
+    "valence": 0.4858,
+    "arousal": 0.512
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.707,
+    "arousal": 0.684
+   },
+   "ccc": {
+    "valence": 0.654,
+    "arousal": 0.709
+   }
+  },
+  "over_songs": {
+   "r2": {
+    "valence": 0.5479,
+    "arousal": 0.5832
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.651,
+    "arousal": 0.627
+   },
+   "ccc": {
+    "valence": 0.682,
+    "arousal": 0.741
+   }
+  }
+ },
+ "final (all three)": {
+  "over_clips": {
+   "r2": {
+    "valence": 0.5364,
+    "arousal": 0.5227
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.671,
+    "arousal": 0.675
+   },
+   "ccc": {
+    "valence": 0.692,
+    "arousal": 0.704
+   }
+  },
+  "over_songs": {
+   "r2": {
+    "valence": 0.5882,
+    "arousal": 0.5832
+   },
+   "average_miss_1_to_9": {
+    "valence": 0.631,
+    "arousal": 0.625
+   },
+   "ccc": {
+    "valence": 0.717,
+    "arousal": 0.731
+   }
+  }
+ }
+}
