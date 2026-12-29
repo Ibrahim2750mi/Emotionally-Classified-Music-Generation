@@ -1,0 +1,76 @@
+{
+ "valence: small CNN": [
+  0.43,
+  0.377,
+  0.48
+ ],
+ "valence: ResNet18": [
+  0.452,
+  0.401,
+  0.503
+ ],
+ "valence: MERT": [
+  0.466,
+  0.405,
+  0.517
+ ],
+ "valence: final scorer": [
+  0.449,
+  0.393,
+  0.5
+ ],
+ "valence: notes per second": [
+  0.449,
+  0.393,
+  0.503
+ ],
+ "valence: how hard keys are hit": [
+  0.443,
+  0.383,
+  0.504
+ ],
+ "valence: average pitch": [
+  0.502,
+  0.457,
+  0.555
+ ],
+ "arousal: small CNN": [
+  0.738,
+  0.701,
+  0.772
+ ],
+ "arousal: ResNet18": [
+  0.853,
+  0.826,
+  0.878
+ ],
+ "arousal: MERT": [
+  0.849,
+  0.824,
+  0.871
+ ],
+ "arousal: final scorer": [
+  0.831,
+  0.804,
+  0.857
+ ],
+ "arousal: notes per second": [
+  0.888,
+  0.856,
+  0.913
+ ],
+ "arousal: how hard keys are hit": [
+  0.941,
+  0.918,
+  0.959
+ ],
+ "arousal: average pitch": [
+  0.49,
+  0.44,
+  0.539
+ ],
+ "valence: Q1 above Q2": 0.406,
+ "valence: Q4 above Q3": 0.496,
+ "arousal: Q1 above Q4": 0.857,
+ "arousal: Q2 above Q3": 0.809
+}

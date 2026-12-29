@@ -1,0 +1,30 @@
+{
+ "valence: Week 2 scorer": {
+  "rank_correlation": 0.217,
+  "from": 0.094,
+  "to": 0.337,
+  "r2_after_best_line": 0.048,
+  "right_order": 0.584
+ },
+ "valence: piano scorer": {
+  "rank_correlation": 0.755,
+  "from": 0.693,
+  "to": 0.804,
+  "r2_after_best_line": 0.575,
+  "right_order": 0.86
+ },
+ "arousal: Week 2 scorer": {
+  "rank_correlation": 0.719,
+  "from": 0.647,
+  "to": 0.782,
+  "r2_after_best_line": 0.491,
+  "right_order": 0.872
+ },
+ "arousal: piano scorer": {
+  "rank_correlation": 0.811,
+  "from": 0.751,
+  "to": 0.852,
+  "r2_after_best_line": 0.638,
+  "right_order": 0.911
+ }
+}
