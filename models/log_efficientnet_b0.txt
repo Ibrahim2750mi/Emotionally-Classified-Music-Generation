@@ -1,0 +1,62 @@
+efficientnet_b0 on cuda, 5760 training clips
+seed 0
+  epoch  1  train 0.0778  val 0.0520  *
+  epoch  2  train 0.0624  val 0.0522
+  epoch  3  train 0.0606  val 0.0534
+  epoch  4  train 0.0709  val 0.0526
+  epoch  5  train 0.0491  val 0.0430  *
+  epoch  6  train 0.0437  val 0.0430  *
+  epoch  7  train 0.0398  val 0.0409  *
+  epoch  8  train 0.0366  val 0.0434
+  epoch  9  train 0.0326  val 0.0425
+  epoch 10  train 0.0313  val 0.0437
+  epoch 11  train 0.0268  val 0.0430
+  epoch 12  train 0.0259  val 0.0416
+  epoch 13  train 0.0246  val 0.0425
+  epoch 14  train 0.0226  val 0.0425
+  best epoch 7, val MSE 0.0409, R2 valence 0.47, arousal 0.58, 406 s
+seed 1
+  epoch  1  train 0.0802  val 0.0530  *
+  epoch  2  train 0.0630  val 0.0535
+  epoch  3  train 0.0604  val 0.0504  *
+  epoch  4  train 0.0711  val 0.0499  *
+  epoch  5  train 0.0492  val 0.0468  *
+  epoch  6  train 0.0440  val 0.0441  *
+  epoch  7  train 0.0396  val 0.0439  *
+  epoch  8  train 0.0361  val 0.0448
+  epoch  9  train 0.0327  val 0.0456
+  epoch 10  train 0.0310  val 0.0438  *
+  epoch 11  train 0.0280  val 0.0457
+  epoch 12  train 0.0266  val 0.0457
+  epoch 13  train 0.0252  val 0.0446
+  epoch 14  train 0.0216  val 0.0437  *
+  epoch 15  train 0.0203  val 0.0440
+  epoch 16  train 0.0195  val 0.0451
+  epoch 17  train 0.0187  val 0.0450
+  epoch 18  train 0.0177  val 0.0434  *
+  epoch 19  train 0.0174  val 0.0440
+  epoch 20  train 0.0171  val 0.0445
+  epoch 21  train 0.0173  val 0.0440
+  epoch 22  train 0.0172  val 0.0435
+  epoch 23  train 0.0162  val 0.0446
+  epoch 24  train 0.0168  val 0.0438
+  epoch 25  train 0.0162  val 0.0436
+  best epoch 18, val MSE 0.0434, R2 valence 0.43, arousal 0.56, 677 s
+seed 2
+  epoch  1  train 0.0819  val 0.0530  *
+  epoch  2  train 0.0637  val 0.0515  *
+  epoch  3  train 0.0610  val 0.0566
+  epoch  4  train 0.0716  val 0.0491  *
+  epoch  5  train 0.0486  val 0.0448  *
+  epoch  6  train 0.0433  val 0.0454
+  epoch  7  train 0.0389  val 0.0449
+  epoch  8  train 0.0365  val 0.0457
+  epoch  9  train 0.0313  val 0.0436  *
+  epoch 10  train 0.0301  val 0.0454
+  epoch 11  train 0.0288  val 0.0440
+  epoch 12  train 0.0276  val 0.0456
+  epoch 13  train 0.0265  val 0.0450
+  epoch 14  train 0.0255  val 0.0453
+  epoch 15  train 0.0250  val 0.0450
+  epoch 16  train 0.0246  val 0.0454
+  best epoch 9, val MSE 0.0436, R2 valence 0.48, arousal 0.52, 410 s
