@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+
+# Local listening tests, source recordings and generated files
+/Test/
+/samples/
+/outputs/
+*.wav
+*.mp3
+*.flac
+*.m4a
