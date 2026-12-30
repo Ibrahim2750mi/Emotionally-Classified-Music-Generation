@@ -9,9 +9,9 @@ from torch.utils.data import DataLoader, TensorDataset
 from dataset import load_data
 from model import EmotionCNN
 
-EPOCHS = 15
+EPOCHS = 30
 
-def train_one_epoch(model, loader, optimizer, loss_fn, device):
+def train_one_epoch(model, loader, optimizer, scheduler, loss_fn, device):
     model.train()
     total = 0
     for X, y in loader:
@@ -21,6 +21,7 @@ def train_one_epoch(model, loader, optimizer, loss_fn, device):
         loss = loss_fn(predictions, y)   # 3. measure the error
         loss.backward()              # 4. find how each weight affected the loss
         optimizer.step()             # 5. adjust the weights
+        scheduler.step()             # 6. changing learning rate
         total += loss.item() * len(X)
     return total / len(loader.dataset)
 
@@ -41,6 +42,7 @@ def main():
     model = EmotionCNN().to(device)
     loss_fn = nn.MSELoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=0.003, total_steps=EPOCHS * len(loader))
 
     Path("models").mkdir(exist_ok=True)
     Path("results").mkdir(exist_ok=True)
@@ -48,7 +50,7 @@ def main():
     train_losses, val_losses = [], []
     for epoch in range(1, EPOCHS + 1):
         start = time.time()
-        train_losses.append(train_one_epoch(model, loader, optimizer, loss_fn, device))
+        train_losses.append(train_one_epoch(model, loader, optimizer, scheduler, loss_fn, device))
         val_losses.append(loss_fn(predict_all(model, val["X"], device), val["y"]).item())
 
         saved = ""
