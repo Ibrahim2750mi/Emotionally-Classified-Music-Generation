@@ -1,0 +1,10 @@
+transformers==4.57.3
+accelerate
+sentencepiece
+soundfile
+librosa
+numpy
+pandas
+matplotlib
+seaborn
+torch
