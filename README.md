@@ -76,7 +76,7 @@ Labels in the dataset range from 1 to 9 and are rescaled to **−1 … +1** in t
 | Latent size | 64 |
 
 **Design notes**
-- Fixed dB normalization (not per-clip) is used so loudness, a key cue for arousal, is preserved.
+- Fixed dB normalization (not per-clip) keeps real loudness differences between songs. In our data loudness is only a weak mood cue (r = 0.18), while brightness is a stronger one (r = 0.46 to 0.49).
 - Train/validation split is done **by song**, not by chunk, to avoid data leakage.
 - KL weight (β) is warmed up gradually during CVAE training to avoid posterior collapse.
 
@@ -90,17 +90,20 @@ Labels in the dataset range from 1 to 9 and are rescaled to **−1 … +1** in t
 ## 📁 Repository structure
 
 ```
-emotion-music-gen/
+Emotionally-Classified-Music-Generation/
 ├── README.md
+├── LICENSE
 ├── requirements.txt
 ├── notebooks/
-│   ├── 01_explore_and_preprocess.ipynb   # DSP basics, plots, dataset creation
-│   ├── 02_emotion_cnn.ipynb              # Emotion predictor training & evaluation
-│   ├── 03_cvae.ipynb                     # CVAE training & generation
-│   └── 04_demo.ipynb                     # Griffin-Lim + Gradio app
-├── samples/                              # Generated .wav examples
-├── images/                               # Spectrograms, plots, loss curves
-└── models/                               # (optional) small saved weights
+│   ├── 00_audio_basics.ipynb                 # Learning notes: waveforms, FFT, STFT, Mel
+│   ├── 01_explore_and_preprocess.ipynb       # Dataset exploration, dataset creation
+│   ├── 02_emotion_cnn.ipynb                  # PyTorch basics, CNN, overfit test
+│   ├── 03_train_evaluate_emotion_cnn.ipynb   # Full training, test-set evaluation
+│   ├── 04_cvae_music_generator.ipynb         # AE, VAE, CVAE, audio generation
+│   └── 05_demo.ipynb                         # Gradio app (week 4)
+├── samples/                                  # Generated .wav examples
+├── images/                                   # Spectrograms, plots, loss curves
+└── models/                                   # Trained weights and config files
 ```
 
 ## ⚙️ Setup & installation
@@ -108,8 +111,8 @@ emotion-music-gen/
 **Recommended:** run on Google Colab with a free T4 GPU (Runtime → Change runtime type → T4 GPU).
 
 ```bash
-git clone https://github.com/<your-username>/emotion-music-gen.git
-cd emotion-music-gen
+git clone https://github.com/alhaanhabib-netizen/Emotionally-Classified-Music-Generation.git
+cd Emotionally-Classified-Music-Generation
 pip install -r requirements.txt
 ```
 
@@ -129,38 +132,64 @@ tqdm
 
 Run the notebooks in order:
 
-1. **`01_explore_and_preprocess.ipynb`**: load DEAM, visualize spectrograms of high vs. low arousal songs, and build `dataset.npz` (spectrograms + labels + song IDs).
-2. **`02_emotion_cnn.ipynb`**: train the CNN emotion predictor and evaluate it.
-3. **`03_cvae.ipynb`**: train the Conditional VAE and generate spectrograms for chosen moods.
-4. **`04_demo.ipynb`**: convert to audio and launch the Gradio demo.
+1. **`01_explore_and_preprocess.ipynb`**: explore DEAM and build `dataset.npz` (spectrograms, labels, song IDs).
+2. **`02_emotion_cnn.ipynb`**: create the song-level split (`splits.npz`) and check the CNN with an overfit test.
+3. **`03_train_evaluate_emotion_cnn.ipynb`**: train and test the emotion predictor.
+4. **`04_cvae_music_generator.ipynb`**: train the Conditional VAE and generate audio.
+5. **`05_demo.ipynb`**: launch the Gradio demo.
 
 Quick generation example:
 
 ```python
-wav = generate_clip(arousal=0.8, valence=0.8, chunks=2)   # high energy, happy
+wav, mel, score = generate_clip(0.4, 0.4, seconds=10)   # energetic, happy
 sf.write("samples/happy_energetic.wav", wav, 16000)
 ```
 
 ## 📈 Results
 
-> Fill these in with your real numbers after training.
+### Dataset
 
-**Emotion predictor (validation set, split by song)**
+- 1,802 songs, cut into 18,020 spectrogram chunks (64 × 160, about 5.12 s each)
+- Split by song: 1,262 train / 270 validation / 270 test
+
+| Simple feature (200 songs) | Correlation with arousal | Correlation with valence |
+|---|---|---|
+| Loudness (RMS) | 0.18 | 0.18 |
+| Brightness (spectral centroid) | 0.46 | 0.49 |
+
+Arousal and valence labels are themselves correlated (r = 0.56), so "energetic + negative" and "calm + positive" songs are rare.
+
+### Emotion predictor (test set, 270 unseen songs)
 
 | Metric | Arousal | Valence |
 |---|---|---|
-| MSE | _x.xx_ | _x.xx_ |
-| Baseline MSE (predict mean) | _x.xx_ | _x.xx_ |
-| Correlation (Pearson r) | _x.xx_ | _x.xx_ |
+| Baseline MSE (always predict the average) | 0.110 | 0.085 |
+| CNN MSE, per 5 s chunk | 0.052 | 0.058 |
+| CNN MSE, per song | 0.046 | 0.051 |
+| Correlation, per song (Pearson r) | 0.77 | 0.69 |
+| Correct side (high/low) | 78% | 75% |
 
-**Closed-loop check:** generated clips were scored by the emotion predictor.
+![Predicted vs true](images/test_pred_vs_true.png)
 
-| Requested mood | Predicted arousal | Predicted valence |
-|---|---|---|
-| High A / High V | _x.xx_ | _x.xx_ |
-| High A / Low V | _x.xx_ | _x.xx_ |
-| Low A / High V | _x.xx_ | _x.xx_ |
-| Low A / Low V | _x.xx_ | _x.xx_ |
+Three training seeds gave validation correlations of 0.752 ± 0.004 (arousal) and 0.666 ± 0.006 (valence). SpecAugment made no clear difference, so the plain model was kept.
+
+### Generator
+
+_To be filled in after notebook 04 (Cells 11 to 13)._
+
+**Closed-loop check:** we request 25 moods × 40 clips and score the results with the emotion predictor.
+
+| Sampling method | Correlation arousal | Correlation valence | Diversity |
+|---|---|---|---|
+| Plain random code | _x.xx_ | _x.xx_ | _x.xx_ |
+| Mood-aware random code | _x.xx_ | _x.xx_ | _x.xx_ |
+
+| Requested mood | Requested (A, V) | Judged arousal | Judged valence |
+|---|---|---|---|
+| Energetic + happy | (0.4, 0.4) | _x.xx_ | _x.xx_ |
+| Energetic + tense | (0.4, −0.4) | _x.xx_ | _x.xx_ |
+| Calm + peaceful | (−0.4, 0.4) | _x.xx_ | _x.xx_ |
+| Calm + sad | (−0.4, −0.4) | _x.xx_ | _x.xx_ |
 
 **Visuals:** add spectrogram comparisons and loss curves from `images/`.
 
@@ -168,8 +197,9 @@ sf.write("samples/happy_energetic.wav", wav, 16000)
 
 - Audio is reconstructed with **Griffin-Lim**, so it sounds buzzy/metallic.
 - The CVAE is small and trained on limited data, so output is more **texture/ambient** than clear melody.
-- Longer clips are made by joining independent 5 s chunks, so there is **no long-term musical structure**.
-- Valence is much harder to predict and generate than arousal.
+- Longer clips are made by blending related 5 s chunks, so there is **no long-term musical structure**.
+- Valence is somewhat harder to predict than arousal (r = 0.69 vs 0.77 per song).
+- The predictor is cautious: it pulls extreme songs towards the middle of the scale.
 - DEAM labels are song-level averages, so they may not match every segment exactly.
 
 ## 🚀 Future work
@@ -192,8 +222,8 @@ sf.write("samples/happy_energetic.wav", wav, 16000)
 
 ## 📄 License
 
-Code released under the MIT License (add a `LICENSE` file). The DEAM dataset has its own license; see its website.
+Code released under the GNU General Public License v3.0 (see `LICENSE`). The DEAM dataset has its own license; see its website.
 
 ## 👤 Author
 
-**Alhaan Habib**: [GitHub](https://github.com/alhaanhabib-netizen) ·
+**Alhaan Habib**: [GitHub](https://github.com/alhaanhabib-netizen)
