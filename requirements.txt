@@ -11,6 +11,13 @@ seaborn==0.13.2
 librosa==1.0.1
 soundfile==0.14.0
 
+# Deep learning
+torch==2.11.0
+torchvision==0.26.0
+
+# Machine learning and evaluation
+scikit-learn==1.10.0
+
 # Jupyter notebook support
 ipykernel==7.4.0
 
