@@ -1,0 +1,12 @@
+{
+  "best_epoch": 51,
+  "best_validation_loss": 8.617236614227295,
+  "test_loss": 8.45896848042806,
+  "train_samples": 759,
+  "validation_samples": 151,
+  "test_samples": 161,
+  "group_overlap": false,
+  "representation": "MIDI note events: pitch, onset gap, duration, velocity",
+  "conditioning": "Two numerical Arousal-Valence inputs plus a learned four-category mood embedding; trained on the four approximate EMOPIA quadrant anchors",
+  "generation_bpm": 120
+}
