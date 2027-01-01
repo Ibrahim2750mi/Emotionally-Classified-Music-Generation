@@ -43,7 +43,7 @@ python train.py --data processed --out emotion_cnn.pt
 | Valence | 0.175 | 0.253 | 0.49 |
 | Arousal | 0.183 | 0.283 | 0.53 |
 
-### Generated samples (`samples/`)
+### Generated samples (`.wav` files and `scores.csv` in the main folder)
 
 | Mood | Target (V, A) | Classifier's prediction (V, A) | Distance from target |
 |---|---|---|---|
