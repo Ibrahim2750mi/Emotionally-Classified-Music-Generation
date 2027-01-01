@@ -69,3 +69,7 @@ Fine-tune MusicGen on emotion-labelled music, and run a listening study with sev
 
 - [DEAM dataset](https://cvml.unige.ch/databases/DEAM/), not included in this repository.
 - [MusicGen-small](https://huggingface.co/facebook/musicgen-small) by Meta. Its weights are licensed CC-BY-NC 4.0 (non-commercial).
+
+## Demo video
+
+- Watch the 2-minute demo (https://drive.google.com/file/d/12c-Vs4eInZ6dETJDl75Ft_5oW-zvQWrq/view?usp=sharing)
