@@ -1,0 +1,8 @@
+librosa
+numpy
+pandas
+matplotlib
+torch
+transformers
+gradio
+soundfile

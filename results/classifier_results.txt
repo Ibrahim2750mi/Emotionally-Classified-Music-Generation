@@ -1,0 +1,17 @@
+Device: cuda
+epoch  1  train 0.0883  val 0.0563
+epoch  2  train 0.0683  val 0.0605
+epoch  3  train 0.0606  val 0.0492
+epoch  4  train 0.0563  val 0.0498
+epoch  5  train 0.0544  val 0.0435
+epoch  6  train 0.0533  val 0.0515
+epoch  7  train 0.0521  val 0.0524
+epoch  8  train 0.0490  val 0.0548
+epoch  9  train 0.0499  val 0.0866
+epoch 10  train 0.0495  val 0.0471
+epoch 11  train 0.0488  val 0.0442
+Stopping early: validation loss stopped improving.
+
+Test results (labels are in -1..1)
+valence: MAE 0.175 (predict-the-mean 0.253)  R2 0.494
+arousal: MAE 0.183 (predict-the-mean 0.283)  R2 0.530

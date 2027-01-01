@@ -1,0 +1,5 @@
+mood,target_valence,target_arousal,predicted_valence,predicted_arousal,distance_first_clip,distance_best_of_3,prompt
+happy_energetic,0.6,0.6,0.08,0.13,0.71,0.71,"instrumental music, happy, uplifting, major key, fast tempo, energetic, driving drums"
+happy_calm,0.6,-0.6,-0.35,-0.36,0.98,0.98,"instrumental music, happy, uplifting, major key, slow tempo, calm, soft and gentle"
+sad_calm,-0.6,-0.6,-0.49,-0.52,0.19,0.14,"instrumental music, sad, dark, minor key, slow tempo, calm, soft and gentle"
+tense_energetic,-0.6,0.6,-0.04,-0.01,0.83,0.83,"instrumental music, tense, angry, minor key, fast tempo, energetic, driving drums"

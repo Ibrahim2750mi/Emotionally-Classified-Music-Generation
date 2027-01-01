@@ -1,0 +1,5 @@
+data/
+processed/
+*.zip
+*.mp3
+*.npy
