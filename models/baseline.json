@@ -1,0 +1,12 @@
+{
+ "val_mse": 0.05627460471673269,
+ "val_r2": {
+  "valence": 0.3712,
+  "arousal": 0.349
+ },
+ "test_r2": {
+  "valence": 0.2422,
+  "arousal": 0.1537
+ },
+ "guess_average_mse": 0.08779489671967321
+}

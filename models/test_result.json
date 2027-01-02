@@ -1,0 +1,28 @@
+{
+ "file": "small_cnn_seed0.pt",
+ "clips": 724,
+ "songs": 181,
+ "per_clip": {
+  "valence": {
+   "rmse": 0.22227460145950317,
+   "r2": 0.49393582344055176
+  },
+  "arousal": {
+   "rmse": 0.2406427562236786,
+   "r2": 0.4122138023376465
+  }
+ },
+ "per_song": {
+  "valence": {
+   "rmse": 0.20800328141233906,
+   "r2": 0.5568341635737738
+  },
+  "arousal": {
+   "rmse": 0.2226037576356214,
+   "r2": 0.4970338457627612
+  }
+ },
+ "mood_accuracy_per_clip": 0.6339779005524862,
+ "mood_accuracy_per_song": 0.6574585635359116,
+ "mood_accuracy_always_most_common": 0.3812154696132597
+}

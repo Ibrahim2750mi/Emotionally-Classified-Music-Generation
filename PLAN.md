@@ -2,70 +2,77 @@
 
 Contributor: [Piyoosh693](https://github.com/Piyoosh693) · Deadline: **10 January**
 
-> **Changed in Week 1.** The first version of this plan used only MIDI data and ran for 8 weeks.
-> The project brief asks for an *audio* emotion classifier and has 4 weeks, so the plan now starts
-> from DEAM audio and keeps MIDI for the generator.
+> **Changes:** Week 1 moved the plan from MIDI only to DEAM audio, as the project brief asks. Week 2 replaced the four
+> mood choices with exact valence and arousal values, and dropped the LSTM because a CNN and a Transformer are enough.
 
 ## Goal
 
-Choose a mood, get a new music clip of 5–15 seconds that sounds like it.
+Set two numbers, get a new music clip of 5–15 seconds that fits them.
 
-Mood is described by two numbers:
+- **Valence:** 1 (negative) to 9 (positive)
+- **Arousal:** 1 (calm) to 9 (energetic)
 
-- **Valence:** negative to positive
-- **Arousal:** calm to energetic
+Mood names such as "happy" are never an input. They are only shown next to a result, worked out from the two numbers:
 
 | | Low valence | High valence |
 |---|---|---|
-| **High arousal** | Q2: angry, tense | Q1: happy, excited |
-| **Low arousal** | Q3: sad | Q4: calm, relaxed |
+| **High arousal** | angry, tense | happy, excited |
+| **Low arousal** | sad | calm, relaxed |
+
+## The idea
+
+```
+DEAM songs → network learns to score music → it scores piano music → that teaches the generator
+                                                                   → user sets 2 numbers → new music
+```
 
 ## Data
 
 | Dataset | Content | Used for |
 |---|---|---|
-| [DEAM](https://cvml.unige.ch/databases/DEAM/) | 1,802 songs as audio, with valence and arousal scores | Emotion classifier (Weeks 1–2) |
-| [EMOPIA](https://zenodo.org/records/5090631) | 1,087 piano clips as MIDI, each labelled Q1–Q4 | Generator (Week 3) |
+| [DEAM](https://cvml.unige.ch/databases/DEAM/) | 1,802 songs as audio, with valence and arousal scores | Scoring network (Weeks 1–2) |
+| [EMOPIA](https://zenodo.org/records/5257995) | 1,071 piano clips as MIDI, each with one of 4 mood labels | Generator (Week 3) |
 
-Both are split **by song**, so clips of one song never appear in both training and test data.
+EMOPIA has no exact scores, only high or low. The piano scorer, trained on those labels, places each clip in between.
+Both datasets are split **by song**, so clips of one song never appear in both training and test data.
 
 ## Weeks
 
-### Week 1: audio basics and data pipeline
-- Learn sampling, FFT, STFT, mel-spectrograms and decibels.
-- Explore DEAM: compare calm and energetic songs.
+### Week 1: audio basics and data pipeline (done)
 - **Milestone:** a script that turns DEAM audio into mel-spectrograms paired with labels.
 
-### Week 2: emotion classifier
-- Baseline: ridge regression on simple features (loudness, brightness, change over time).
-- Main model: a small CNN on the mel-spectrograms that predicts valence and arousal.
-- Measure R² and RMSE for valence and arousal separately, on songs the model has never heard.
+### Week 2: scoring valence and arousal (done)
+- Baseline: linear regression on loudness, brightness and change.
+- Compare three networks: our own small CNN, a pretrained ResNet18 and a pretrained EfficientNet-B0.
+- Add MERT, a network pretrained on music, and average the best models.
+- Choose by R² over clips in cross-validation, then score the winner on songs it has never heard.
 - **Milestone:** a script that scores any 5–15 s clip.
 
-### Week 3: conditional generator
-- Turn EMOPIA MIDI into tokens (bar, position, pitch, duration, velocity).
-- Train a small Transformer that receives the mood as its first token, with an LSTM as baseline.
-- **Milestone:** short clips for each of the four moods.
+### Week 3: generator
+- (done) Check the Week 2 scorer on piano. It fails on valence, so a piano scorer was trained on EMOPIA's human labels and tested on VGMIDI.
+- (done) Turn the notes into tokens: 4 per note (wait, pitch, velocity, duration), in real time instead of bars, because the recordings follow a human pianist and have no reliable beat.
+- (done) Give each EMOPIA clip two numbers. The human label sets the half of the scale; the piano scorer sets the place inside it, so exact values are estimates.
+- (done) Train a small Transformer that receives valence and arousal as numbers and predicts the next token: first on [Pop1K7](https://zenodo.org/records/13167761) (1,747 piano songs, no emotion labels), then on EMOPIA and PIAST-AT. Runs on Kaggle with `notebooks/week3_generator_kaggle.ipynb`.
+- **Milestone:** short clips for any two values.
 
 ### Week 4: sound, demo and polish
-- Turn the MIDI into `.wav` with a synthesiser.
-- Build a Gradio app: pick a mood, listen to the result, see the classifier's score.
+- (done) Turn the MIDI into `.wav` with a synthesiser.
+- (done) Build a Gradio app: set two sliders, listen, and see the score the network gives the result.
 - Clean README, sample clips, 2-minute demo video.
 
 ## How the generator will be judged
 
-1. **Mood match:** how often the requested mood agrees with the Week 2 classifier.
-2. **Music features:** do "energetic" clips really have more and louder notes than "calm" ones, as in the real data?
-3. **Listening test:** a few people guess the mood without being told.
+1. **Do the sliders work?** Generate clips at arousal 1, 3, 5, 7 and 9 and measure whether notes really get faster and louder. Same idea for valence.
+2. **Listening test:** a few people score clips without knowing the settings. This matters most, because the network helped to train the generator and cannot be its only judge.
 
 ## Risks
 
 | Risk | What I will do |
 |---|---|
-| Valence is harder to predict than arousal | Report the two separately |
-| The classifier learns from all kinds of music but judges only piano clips | First test it on real EMOPIA clips rendered to audio, and rely on the listening test if it fails |
-| EMOPIA is small, so the model may copy its training songs | Transpose the music, use dropout, stop early, check for copied passages |
-| 6 GB of GPU memory | Small models, short clips, Google Colab as backup |
+| The network learns from all kinds of music but must score solo piano | Check it against EMOPIA's human labels first. If it fails, estimate arousal from the notes (speed, loudness) and use the human label for valence |
+| Valence is harder than arousal | Report the two separately |
+| EMOPIA is small, so the generator may copy its training songs | Transpose the music, use dropout, stop early, check for copied passages |
+| 6 GB of GPU memory | Small models, short clips, and Kaggle for the long training |
 
 ## References
 
