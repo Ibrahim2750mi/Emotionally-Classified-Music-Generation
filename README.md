@@ -8,8 +8,10 @@ Set two numbers and get a new music clip of 5–15 seconds that fits them: **val
 |---|---|---|
 | 1 | Turn music into mel-spectrograms paired with emotion labels | Done |
 | 2 | Train a network that scores valence and arousal | Done |
-| 3 | Generate music for a chosen valence and arousal | Next |
-| 4 | Demo app, sample clips and video | |
+| 3 | Generate music for a chosen valence and arousal | Done, listening test to follow |
+| 4 | Demo app, sample clips and video | App done |
+
+![The demo app](screenshots/demo_app.png)
 
 The full plan is in [PLAN.md](PLAN.md).
 
@@ -216,14 +218,87 @@ python src/piano_scorer.py --unseen
 
 **Limits:** EMOPIA says only high or low, so the scorer gives the chance that people call a clip high, not a true 1–9 rating. VGMIDI states no licence, so it is not included here and is used only for testing.
 
+# Week 3, step 2: The Generator
+
+```
+valence, arousal → Transformer writes notes one by one → 8 clips → the piano scorer keeps the closest → sound
+```
+
+## How it works
+
+1. **Tokens:** every note becomes 4 whole numbers: wait, pitch, velocity (how hard the key is hit) and duration. Time is real time, not bars, because the recordings follow human pianists.
+2. **Model:** a decoder-only Transformer with 14.8 million values. It sees the last 255 notes and predicts the next token.
+3. **The two numbers** go in with every token, together with major or minor. All training music is moved to C, so major and minor are easy to tell apart. When writing, valence decides how likely a major key is: never at 1, always at 9.
+4. **Stage 1** learns how piano music goes from Pop1K7 (1,747 songs, no emotion labels).
+5. **Stage 2** learns how valence and arousal change it, from EMOPIA and PIAST-AT (1,813 clips to train, 272 to validate).
+6. **Best of several:** the program writes several clips and keeps the one that the piano scorer places closest to the two numbers.
+
+## Results
+
+The separate judge learned from VGMIDI, where about 30 people rated each piece. It had no part in training the generator or in choosing clips. On VGMIDI pieces it has not seen, its rank correlation with the listeners is 0.77 for valence and 0.83 for arousal.
+
+Rank correlation between the number asked for and the number the judge gives (1 is perfect), with 95% range:
+
+| | One clip (240 clips) | Best of 8 (30 clips) |
+|---|---|---|
+| Valence, piano scorer | 0.61 (0.53–0.68) | 0.95 (0.89–0.97) |
+| **Valence, separate judge** | 0.56 (0.47–0.64) | **0.84 (0.71–0.91)** |
+| Arousal, piano scorer | 0.82 (0.77–0.86) | 0.94 (0.90–0.95) |
+| **Arousal, separate judge** | 0.73 (0.66–0.78) | **0.77 (0.54–0.88)** |
+
+The piano scorer also chooses the clips, so only the separate judge shows that choosing really helps.
+
+**What we tried:** version 1 had no major/minor input and no PIAST-AT clips. Arousal worked, but moving valence from 1 to 9 barely changed the notes. In version 2 the share of clips in a major key goes from 25% to 91%.
+
+**Copying:** 2 of 240 clips share a run of 16 steps between notes with the training music.
+
+## How to run
+
+```bash
+python src/label_emopia.py                      # EMOPIA's labels -> numbers
+python src/mood_data.py                         # adds PIAST-AT (data/piast/) and EMOPIA+ keys (data/emopia_plus/)
+```
+
+Training took 1 hour 40 minutes on a free Kaggle GPU. Upload `src/` and `data/processed/mood_tokens.npz` as a private Kaggle dataset, import `notebooks/week3_generator_kaggle.ipynb`, add the dataset, choose **GPU T4 x2** and run **Save Version > Save & Run All**. Put the finished `generator_mood.pt` in `models/`.
+
+```bash
+python src/generate.py --valence 8 --arousal 7 --seconds 10     # writes a .mid and a .wav to outputs/
+python src/generate.py --sliders                                # how the notes change with each number
+python src/evaluate_generator.py                                # the table above
+```
+
+| File | Purpose |
+|---|---|
+| `src/tokens.py` | Notes to tokens and back |
+| `src/label_emopia.py`, `src/emopia_keys.py`, `src/mood_data.py` | Training data for stage 2 |
+| `src/generator.py`, `src/train_generator.py` | The Transformer and its training |
+| `src/generate.py`, `src/evaluate_generator.py` | Writing clips and testing them |
+
+## Limits
+
+- **No person has rated the clips yet.** Both judges are programs. A listening test comes next.
+- Valence works mostly through major and minor. Hiding valence from the trained model raises its error only from 1.911 to 1.912.
+- The exact training values are estimates, because people only said high or low. PIAST-AT has no arousal ratings at all, so those are estimates by a scorer.
+- At high valence the clips have slightly fewer notes per second than at low valence.
+
+# Week 4: The Demo App
+
+```bash
+python src/app.py                               # then open http://127.0.0.1:7860
+```
+
+Drag the point on the mood map or move the sliders, choose 5 to 15 seconds, and press **Write a clip**. The app plays the clip, draws its notes, and shows what you asked for next to what the piano scorer hears. The sound and the notes (MIDI) can be downloaded. A clip took 4 to 29 seconds on a laptop with an RTX 4050.
+
+It needs `models/generator_mood.pt` and `models/piano_scorer.joblib`, which are not in this repository (see Week 3).
+
 ---
 
 ## Libraries
 
-librosa (audio and spectrograms), soundfile (reading MP3), NumPy (arrays), pandas (tables), Matplotlib (plots), PyTorch and torchvision (networks), Transformers (MERT), scikit-learn (piano scorer), pretty_midi and tinysoundfont (reading and playing MIDI).
+librosa (audio and spectrograms), soundfile (reading MP3), NumPy (arrays), pandas (tables), Matplotlib (plots), PyTorch and torchvision (networks), Transformers (MERT), scikit-learn (piano scorer), pretty_midi and tinysoundfont (reading and playing MIDI), Gradio (demo app).
 
 Music and labels: [DEAM dataset](https://cvml.unige.ch/databases/DEAM/), CC BY-NC. The audio is not included in this repository. Aljanaki, Yang, Soleymani, *Developing a benchmark for emotional analysis of music*, PLOS ONE, 2017.
 
 MERT: [m-a-p/MERT-v1-95M](https://huggingface.co/m-a-p/MERT-v1-95M), CC BY-NC 4.0. Li et al., *MERT: Acoustic Music Understanding Model with Large-Scale Self-supervised Training*, ICLR 2024.
 
-EMOPIA: Hung et al., ISMIR 2021, CC BY 4.0. VGMIDI: Ferreira and Whitehead, *Learning to Generate Music with Sentiment*, ISMIR 2019.
+EMOPIA: Hung et al., ISMIR 2021, CC BY 4.0. [EMOPIA+](https://zenodo.org/records/13122742) (corrected keys) and [Pop1K7](https://zenodo.org/records/13167761): CC BY 4.0. [PIAST](https://huggingface.co/datasets/Hayeonbang/PIAST): its pages disagree on the licence, so it is not included here. VGMIDI: Ferreira and Whitehead, *Learning to Generate Music with Sentiment*, ISMIR 2019.

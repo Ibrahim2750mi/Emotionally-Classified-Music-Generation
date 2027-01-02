@@ -1,0 +1,87 @@
+{
+ "separate judge on unseen VGMIDI pieces": {
+  "valence": 0.773084827120678,
+  "arousal": 0.8342188554713869
+ },
+ "clips sharing 16 steps with training": 0.008333333333333333,
+ "best of 1, valence, piano scorer": [
+  0.61,
+  0.53,
+  0.68
+ ],
+ "best of 1, valence, separate judge": [
+  0.56,
+  0.47,
+  0.64
+ ],
+ "best of 1, arousal, piano scorer": [
+  0.82,
+  0.77,
+  0.86
+ ],
+ "best of 1, arousal, separate judge": [
+  0.73,
+  0.66,
+  0.78
+ ],
+ "best of 4, valence, piano scorer": [
+  0.92,
+  0.88,
+  0.95
+ ],
+ "best of 4, valence, separate judge": [
+  0.79,
+  0.7,
+  0.85
+ ],
+ "best of 4, arousal, piano scorer": [
+  0.93,
+  0.89,
+  0.94
+ ],
+ "best of 4, arousal, separate judge": [
+  0.78,
+  0.65,
+  0.86
+ ],
+ "best of 8, valence, piano scorer": [
+  0.95,
+  0.89,
+  0.97
+ ],
+ "best of 8, valence, separate judge": [
+  0.84,
+  0.71,
+  0.91
+ ],
+ "best of 8, arousal, piano scorer": [
+  0.94,
+  0.9,
+  0.95
+ ],
+ "best of 8, arousal, separate judge": [
+  0.77,
+  0.54,
+  0.88
+ ],
+ "best of 16, valence, piano scorer": [
+  0.98,
+  0.94,
+  0.99
+ ],
+ "best of 16, valence, separate judge": [
+  0.83,
+  0.59,
+  0.92
+ ],
+ "best of 16, arousal, piano scorer": [
+  0.94,
+  0.85,
+  0.95
+ ],
+ "best of 16, arousal, separate judge": [
+  0.72,
+  0.3,
+  0.88
+ ]
+}

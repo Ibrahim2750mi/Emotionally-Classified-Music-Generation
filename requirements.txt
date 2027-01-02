@@ -21,3 +21,6 @@ scipy>=1.11
 pretty_midi>=0.2.11
 tinysoundfont>=0.3.7
 scikit-learn>=1.5
+
+# Demo (Week 4)
+gradio>=6.0

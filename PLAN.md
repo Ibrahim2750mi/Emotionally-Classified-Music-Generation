@@ -50,13 +50,14 @@ Both datasets are split **by song**, so clips of one song never appear in both t
 
 ### Week 3: generator
 - (done) Check the Week 2 scorer on piano. It fails on valence, so a piano scorer was trained on EMOPIA's human labels and tested on VGMIDI.
-- Turn the notes into tokens (bar, position, pitch, duration, velocity).
-- Train a small Transformer that receives valence and arousal as numbers and predicts the next note.
+- (done) Turn the notes into tokens: 4 per note (wait, pitch, velocity, duration), in real time instead of bars, because the recordings follow a human pianist and have no reliable beat.
+- (done) Give each EMOPIA clip two numbers. The human label sets the half of the scale; the piano scorer sets the place inside it, so exact values are estimates.
+- (done) Train a small Transformer that receives valence and arousal as numbers and predicts the next token: first on [Pop1K7](https://zenodo.org/records/13167761) (1,747 piano songs, no emotion labels), then on EMOPIA and PIAST-AT. Runs on Kaggle with `notebooks/week3_generator_kaggle.ipynb`.
 - **Milestone:** short clips for any two values.
 
 ### Week 4: sound, demo and polish
-- Turn the MIDI into `.wav` with a synthesiser.
-- Build a Gradio app: set two sliders, listen, and see the score the network gives the result.
+- (done) Turn the MIDI into `.wav` with a synthesiser.
+- (done) Build a Gradio app: set two sliders, listen, and see the score the network gives the result.
 - Clean README, sample clips, 2-minute demo video.
 
 ## How the generator will be judged
@@ -71,7 +72,7 @@ Both datasets are split **by song**, so clips of one song never appear in both t
 | The network learns from all kinds of music but must score solo piano | Check it against EMOPIA's human labels first. If it fails, estimate arousal from the notes (speed, loudness) and use the human label for valence |
 | Valence is harder than arousal | Report the two separately |
 | EMOPIA is small, so the generator may copy its training songs | Transpose the music, use dropout, stop early, check for copied passages |
-| 6 GB of GPU memory | Small models, short clips, Google Colab as backup |
+| 6 GB of GPU memory | Small models, short clips, and Kaggle for the long training |
 
 ## References
 

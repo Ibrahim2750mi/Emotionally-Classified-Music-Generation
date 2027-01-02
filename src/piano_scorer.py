@@ -105,6 +105,21 @@ def score(fitted, notes, mert):
                      for t in HIGH], axis=1)
 
 
+def windows(ratings):
+    """Note facts of every VGMIDI piece in 30 s windows, about as long as an EMOPIA clip, and the piece of each window."""
+    rows, own = [], []
+    for i, path in enumerate(ratings["path"]):
+        midi = pretty_midi.PrettyMIDI(str(path))
+        notes, end = [(n.start, n.end, n.pitch, n.velocity) for x in midi.instruments for n in x.notes], midi.get_end_time()
+        for start in np.arange(max(1, int(end // 30))) * 30:
+            length = min(30, end)
+            features = note_features([n for n in notes if start <= n[0] < start + length], length)
+            if features.any():
+                rows.append(features)
+                own.append(i)
+    return np.array(rows), np.array(own)
+
+
 def unseen():
     """Compare with the average rating of about 30 people on each VGMIDI piece. Nothing was trained on VGMIDI."""
     fitted = joblib.load(ROOT / "models/piano_scorer.joblib")
@@ -113,18 +128,8 @@ def unseen():
     names, mert = average_mert(d)
     mert = mert[[list(names).index(p.stem) for p in ratings["path"]]]
     week2 = np.stack([d["votes"].mean(axis=0)[d["name"] == p.stem].mean(axis=0) for p in ratings["path"]])
-    windows, own = [], []
-    for i, path in enumerate(ratings["path"]):          # 30 s windows, about as long as an EMOPIA clip
-        midi = pretty_midi.PrettyMIDI(str(path))
-        notes, end = [(n.start, n.end, n.pitch, n.velocity) for x in midi.instruments for n in x.notes], midi.get_end_time()
-        for start in np.arange(max(1, int(end // 30))) * 30:
-            length = min(30, end)
-            features = note_features([n for n in notes if start <= n[0] < start + length], length)
-            if features.any():
-                windows.append(features)
-                own.append(i)
-    own = np.array(own)
-    p = score(fitted, np.array(windows), mert[own])
+    features, own = windows(ratings)
+    p = score(fitted, features, mert[own])
     p = np.stack([np.bincount(own, p[:, t]) / np.bincount(own) for t in range(2)], axis=1)
     result, rng = {}, np.random.default_rng(0)
     for t, target in enumerate(HIGH):
